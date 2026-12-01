@@ -66,3 +66,19 @@ El arranque sin `DB_PASSWORD`, `JWT_SECRET` o `INTERNAL_API_KEY` no se volvió a
 | EXP-03-06 | El mismo token después del logout | 403 en cuenta, usuario y alias | REG-18 |
 
 La evidencia está en [ejecucion-2026-12-01.log](ejecucion-2026-12-01.log).
+
+## Sesión EXP-04 — Actividad e ingreso del sprint 3
+
+- Fecha: 2026-12-01.
+- Objetivo: ver si el historial sale de la más reciente a la más antigua y si el ingreso desde una tarjeta mueve el saldo solo cuando corresponde.
+- Organización: una cuenta A con una tarjeta de crédito, una cuenta B de otro usuario, y los endpoints nuevos detrás del gateway.
+- Charter: 25 minutos sobre `GET /accounts/{id}/activity`, `GET /accounts/{id}/activity/transferences/{id}` y `POST /accounts/{id}/transferences`. La historia pedía un GET para el ingreso, pero la respuesta esperada es 201 y el cuerpo trae monto y tarjeta, así que el alta quedó como POST.
+
+| Id | Escenario | Resultado | ¿Pasa a regresión? |
+|---|---|---|---|
+| EXP-04-01 | Dos ingresos de 10 y 20 desde la misma tarjeta | El segundo queda primero en la actividad. El saldo pasa a 30.00 | SMK-09 y SMK-11 |
+| EXP-04-02 | Ingresar con una tarjeta que todavía no está asociada | 400 "La tarjeta no está asociada a esta cuenta" y el saldo no cambia | REG-19 |
+| EXP-04-03 | La cuenta B intenta usar la tarjeta de A | 400 con el mismo mensaje | REG-19 |
+| EXP-04-04 | Monto negativo | 400 "El monto debe ser mayor a cero" | REG-19 |
+| EXP-04-05 | El usuario B lee la actividad de A | 403 | REG-11 |
+| EXP-04-06 | Detalle de una transferencia que no está en la cuenta | 404 "La transferencia no existe" | REG-20 |

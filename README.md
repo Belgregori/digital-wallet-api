@@ -97,7 +97,7 @@ El tráfico de la aplicación entra por el gateway (`http://localhost:8080`).
 
 ## Cuentas
 
-Al registrarse, `users-service` pide a `account-service` la cuenta (CVU, alias y saldo inicial). El saldo, los movimientos, el alias y las tarjetas se consultan en `account-service`. El perfil (`GET /users/{id}`) junta los datos personales con el CVU y el alias. El detalle está en [docs/arquitectura.md](docs/arquitectura.md).
+Al registrarse, `users-service` pide a `account-service` la cuenta (CVU, alias y saldo inicial). El saldo, los movimientos, el alias y las tarjetas se consultan en `account-service`. La actividad está en `GET /accounts/{id}/activity` y el detalle en `GET /accounts/{id}/activity/transferences/{transferenceId}`. El ingreso desde una tarjeta asociada es `POST /accounts/{id}/transferences` y responde 201. `GET /cards` lista las tarjetas del usuario. El perfil (`GET /users/{id}`) junta los datos personales con el CVU y el alias. El detalle está en [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Documentación
 

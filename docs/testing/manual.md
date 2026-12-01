@@ -162,3 +162,31 @@ El token sale de SMK-02. Los id salen de la respuesta del registro: `id` del usu
 1. `POST /user/logout` con un token vigente.
 2. Con ese mismo token, `GET /accounts/{accountId}`, `GET /users/{userId}` y `PATCH /accounts/{accountId}`.
 3. Esperado: 403 en las tres lecturas y en el cambio de alias.
+
+### SMK-09 Actividad
+
+1. `GET /accounts/{accountId}/activity` con el token del dueño, después de al menos un ingreso.
+2. Esperado: 200 y un arreglo. El primer elemento es el movimiento más reciente.
+
+### SMK-10 Detalle de una transferencia
+
+1. `GET /accounts/{accountId}/activity/transferences/{id}` con un id devuelto por la actividad.
+2. Esperado: 200, con monto, fecha, descripción, tipo e id de tarjeta.
+
+### SMK-11 Ingreso desde una tarjeta
+
+1. `GET /cards` para tomar una tarjeta ya asociada a la cuenta.
+2. `POST /accounts/{accountId}/transferences` con `amount`, `cardId` y un detalle.
+3. Esperado: 201, tipo `INGRESO`, y el saldo de la cuenta suma ese monto.
+
+### REG-19 Ingreso inválido
+
+1. Repetir el ingreso con monto 0 o negativo.
+2. Repetirlo con una tarjeta que no está asociada a la cuenta.
+3. Esperado: 400 con mensaje, y el saldo no cambia.
+
+### REG-20 Transferencia inexistente
+
+1. `GET /accounts/{accountId}/activity/transferences/999999` con un token vigente.
+2. Esperado: 404 "La transferencia no existe".
+3. `GET /accounts/abc/activity` responde 400. Sin token, la actividad responde 403.

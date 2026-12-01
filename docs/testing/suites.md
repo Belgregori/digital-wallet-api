@@ -4,7 +4,7 @@ Clasificación de los casos de [manual.md](manual.md). Cada caso manual tiene fe
 
 ## Resultado de los casos manuales
 
-Misma lista que [manual.md](manual.md): SMK-01 a SMK-08 y REG-01 a REG-18. Fecha, resultado y evidencia van en cada fila. El detalle de status y cuerpo está en [planilla-pasada-2026-12-01.log](planilla-pasada-2026-12-01.log).
+Misma lista que [manual.md](manual.md): SMK-01 a SMK-11 y REG-01 a REG-20. Fecha, resultado y evidencia van en cada fila. El detalle de status y cuerpo está en [planilla-pasada-2026-12-01.log](planilla-pasada-2026-12-01.log).
 
 | Id | Suite | Caso | Fecha | Resultado | Evidencia |
 |---|---|---|---|---|---|
@@ -34,6 +34,11 @@ Misma lista que [manual.md](manual.md): SMK-01 a SMK-08 y REG-01 a REG-18. Fecha
 | REG-16 | Regresión | Tarjeta con datos inválidos | 2026-12-01 | Aprobado | Log: CVV corto, número corto y `13/30` responden 400 con mensaje |
 | REG-17 | Regresión | Cuenta, movimientos o usuario inexistentes | 2026-12-01 | Aprobado | Log: 404 en los tres |
 | REG-18 | Regresión | Token usado después del logout | 2026-12-01 | Aprobado | Log: 403 en la cuenta, el usuario y el cambio de alias |
+| SMK-09 | Smoke | Actividad de la más reciente a la más antigua | 2026-12-01 | Aprobado | `SprintThreeSmokeTest.activityListsTheDepositFirst` y EXP-04-01 |
+| SMK-10 | Smoke | Detalle de una transferencia | 2026-12-01 | Aprobado | `SprintThreeSmokeTest.transferenceDetailMatchesTheDeposit` |
+| SMK-11 | Smoke | Ingreso desde una tarjeta asociada | 2026-12-01 | Aprobado | `SprintThreeSmokeTest.depositFromTheCard` y `balanceIncludesTheDeposit`. El saldo sumó el monto |
+| REG-19 | Regresión | Ingreso con monto inválido o tarjeta no asociada | 2026-12-01 | Aprobado | EXP-04-02, EXP-04-03 y EXP-04-04: 400 y el saldo no se mueve |
+| REG-20 | Regresión | Transferencia inexistente, id inválido o sin token | 2026-12-01 | Aprobado | `SprintThreeSmokeTest`: 404, 400 y 403 |
 
 ## Evidencia automática
 
