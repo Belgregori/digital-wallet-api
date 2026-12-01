@@ -1,6 +1,7 @@
 package com.digitalmoneyhouse.account.controller;
 
 import com.digitalmoneyhouse.account.dto.AccountDetailsResponse;
+import com.digitalmoneyhouse.account.dto.ActivityResponse;
 import com.digitalmoneyhouse.account.dto.AliasUpdateRequest;
 import com.digitalmoneyhouse.account.dto.CardRequest;
 import com.digitalmoneyhouse.account.dto.CardResponse;
@@ -39,6 +40,11 @@ public class AccountController {
     @GetMapping("/{id}")
     public AccountDetailsResponse getAccount(@PathVariable Long id) {
         return accountService.getById(id, currentUser.email());
+    }
+
+    @GetMapping("/{id}/activity")
+    public List<ActivityResponse> activity(@PathVariable Long id) {
+        return accountService.listActivity(id, currentUser.email());
     }
 
     @GetMapping("/{id}/transactions")

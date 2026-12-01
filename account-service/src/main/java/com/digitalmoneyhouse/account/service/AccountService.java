@@ -1,6 +1,7 @@
 package com.digitalmoneyhouse.account.service;
 
 import com.digitalmoneyhouse.account.dto.AccountDetailsResponse;
+import com.digitalmoneyhouse.account.dto.ActivityResponse;
 import com.digitalmoneyhouse.account.dto.TransactionResponse;
 import com.digitalmoneyhouse.account.entity.Account;
 import com.digitalmoneyhouse.account.exception.ConflictException;
@@ -69,6 +70,15 @@ public class AccountService {
             return transactions;
         }
         return transactions.subList(0, limit);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ActivityResponse> listActivity(Long id, String email) {
+        Account account = ownedAccount(id, email);
+        return transactionRepository.findByAccountIdOrderByCreatedAtDesc(account.getId())
+                .stream()
+                .map(ActivityResponse::from)
+                .toList();
     }
 
     @Transactional

@@ -1,6 +1,7 @@
 package com.digitalmoneyhouse.account.controller;
 
 import com.digitalmoneyhouse.account.dto.AccountDetailsResponse;
+import com.digitalmoneyhouse.account.dto.ActivityResponse;
 import com.digitalmoneyhouse.account.dto.TransactionResponse;
 import com.digitalmoneyhouse.account.exception.ForbiddenException;
 import com.digitalmoneyhouse.account.exception.GlobalExceptionHandler;
@@ -75,6 +76,19 @@ class AccountControllerTest {
                 new TransactionResponse(1L, 8L, new BigDecimal("10.00"), Instant.parse("2026-11-19T10:00:00Z"), "vieja")));
 
         mockMvc.perform(get("/accounts/8/transactions").param("limit", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].description").value("nueva"))
+                .andExpect(jsonPath("$[1].description").value("vieja"));
+    }
+
+    @Test
+    void returnsActivityFromNewestToOldest() throws Exception {
+        when(currentUser.email()).thenReturn("ana@example.com");
+        when(accountService.listActivity(8L, "ana@example.com")).thenReturn(List.of(
+                new ActivityResponse(3L, 8L, new BigDecimal("20.00"), Instant.parse("2026-11-19T15:00:00Z"), "nueva"),
+                new ActivityResponse(1L, 8L, new BigDecimal("10.00"), Instant.parse("2026-11-19T10:00:00Z"), "vieja")));
+
+        mockMvc.perform(get("/accounts/8/activity"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].description").value("nueva"))
                 .andExpect(jsonPath("$[1].description").value("vieja"));

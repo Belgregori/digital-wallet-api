@@ -91,6 +91,19 @@ class AccountServiceTest {
     }
 
     @Test
+    void listActivityReturnsTheWholeHistoryNewestFirst() {
+        when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
+        when(transactionRepository.findByAccountIdOrderByCreatedAtDesc(8L)).thenReturn(List.of(
+                transaction(3L, "mas nueva"),
+                transaction(1L, "mas vieja")));
+
+        var activity = accountService.listActivity(8L, "ana@example.com");
+
+        assertEquals(List.of(3L, 1L), activity.stream().map(item -> item.id()).toList());
+        assertEquals("mas nueva", activity.get(0).description());
+    }
+
+    @Test
     void updateAliasRejectsATakenAlias() {
         when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
         when(accountRepository.existsByAliasAndIdNot("rio.mar.sol", 8L)).thenReturn(true);
