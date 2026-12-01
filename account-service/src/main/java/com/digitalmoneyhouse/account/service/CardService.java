@@ -57,6 +57,14 @@ public class CardService {
     }
 
     @Transactional(readOnly = true)
+    public List<CardResponse> listOwned(String email) {
+        return accountRepository.findByOwnerEmailIgnoreCase(email).stream()
+                .flatMap(account -> cardRepository.findByAccountId(account.getId()).stream())
+                .map(CardResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public Optional<CardResponse> find(Long accountId, Long cardId, String email) {
         ownedAccount(accountId, email);
         return cardRepository.findByIdAndAccountId(cardId, accountId).map(CardResponse::from);

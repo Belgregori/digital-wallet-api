@@ -1,11 +1,16 @@
 package com.digitalmoneyhouse.account.service;
 
+import com.digitalmoneyhouse.account.dto.DepositRequest;
 import com.digitalmoneyhouse.account.entity.Account;
+import com.digitalmoneyhouse.account.entity.Card;
+import com.digitalmoneyhouse.account.entity.CardType;
 import com.digitalmoneyhouse.account.entity.Transaction;
 import com.digitalmoneyhouse.account.exception.ConflictException;
 import com.digitalmoneyhouse.account.exception.ForbiddenException;
 import com.digitalmoneyhouse.account.exception.ResourceNotFoundException;
+import com.digitalmoneyhouse.account.exception.ValidationException;
 import com.digitalmoneyhouse.account.repository.AccountRepository;
+import com.digitalmoneyhouse.account.repository.CardRepository;
 import com.digitalmoneyhouse.account.repository.TransactionRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +37,9 @@ class AccountServiceTest {
 
     @Mock
     private TransactionRepository transactionRepository;
+
+    @Mock
+    private CardRepository cardRepository;
 
     @Mock
     private AccountIdentifierGenerator identifierGenerator;
@@ -120,6 +128,45 @@ class AccountServiceTest {
         when(transactionRepository.findByIdAndAccountId(99L, 8L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> accountService.getTransference(8L, 99L, "ana@example.com"));
+    }
+
+    @Test
+    void depositAddsTheAmountAndStoresAnIncome() {
+        Account account = account();
+        when(accountRepository.findById(8L)).thenReturn(Optional.of(account));
+        Card card = new Card();
+        card.setAccountId(8L);
+        card.setType(CardType.DEBIT);
+        when(cardRepository.findById(5L)).thenReturn(Optional.of(card));
+        when(transactionRepository.save(any(Transaction.class))).thenAnswer(invocation -> {
+            Transaction saved = invocation.getArgument(0);
+            try {
+                var field = Transaction.class.getDeclaredField("id");
+                field.setAccessible(true);
+                field.set(saved, 9L);
+            } catch (ReflectiveOperationException exception) {
+                throw new IllegalStateException(exception);
+            }
+            return saved;
+        });
+
+        var created = accountService.deposit(8L, "ana@example.com", new DepositRequest(new BigDecimal("100.00"), 5L, "Sueldo"));
+
+        assertEquals(new BigDecimal("250.50"), account.getBalance());
+        assertEquals("INGRESO", created.type());
+        assertEquals(5L, created.cardId());
+        assertEquals("Sueldo", created.description());
+    }
+
+    @Test
+    void depositRejectsACardFromAnotherAccount() {
+        when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
+        Card card = new Card();
+        card.setAccountId(99L);
+        when(cardRepository.findById(5L)).thenReturn(Optional.of(card));
+
+        assertThrows(ValidationException.class,
+                () -> accountService.deposit(8L, "ana@example.com", new DepositRequest(new BigDecimal("10.00"), 5L, null)));
     }
 
     @Test

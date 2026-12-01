@@ -30,6 +30,11 @@ public class CardController {
         this.currentUser = currentUser;
     }
 
+    @GetMapping
+    public List<CardResponse> listOwned() {
+        return cardService.listOwned(currentUser.email());
+    }
+
     @PostMapping
     public ResponseEntity<CardResponse> create(@Valid @RequestBody CardRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(cardService.create(request));

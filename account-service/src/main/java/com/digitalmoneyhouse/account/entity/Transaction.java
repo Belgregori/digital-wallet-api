@@ -30,6 +30,11 @@ public class Transaction {
     @Column(nullable = false)
     private String description;
 
+    @Column(length = 20)
+    private String type;
+
+    private Long cardId;
+
     public Long getId() {
         return id;
     }
@@ -64,5 +69,21 @@ public class Transaction {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public Long getCardId() {
+        return cardId;
+    }
+
+    public void setCardId(Long cardId) {
+        this.cardId = cardId;
     }
 }

@@ -2,6 +2,7 @@ package com.digitalmoneyhouse.account.controller;
 
 import com.digitalmoneyhouse.account.dto.AccountDetailsResponse;
 import com.digitalmoneyhouse.account.dto.ActivityResponse;
+import com.digitalmoneyhouse.account.dto.DepositRequest;
 import com.digitalmoneyhouse.account.dto.AliasUpdateRequest;
 import com.digitalmoneyhouse.account.dto.CardRequest;
 import com.digitalmoneyhouse.account.dto.CardResponse;
@@ -50,6 +51,12 @@ public class AccountController {
     @GetMapping("/{id}/activity/transferences/{transferenceId}")
     public ActivityResponse transference(@PathVariable Long id, @PathVariable Long transferenceId) {
         return accountService.getTransference(id, transferenceId, currentUser.email());
+    }
+
+    @PostMapping("/{id}/transferences")
+    public ResponseEntity<ActivityResponse> deposit(@PathVariable Long id, @Valid @RequestBody DepositRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(accountService.deposit(id, currentUser.email(), request));
     }
 
     @GetMapping("/{id}/transactions")

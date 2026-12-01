@@ -18,6 +18,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
@@ -26,6 +27,7 @@ import java.util.List;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -85,8 +87,8 @@ class AccountControllerTest {
     void returnsActivityFromNewestToOldest() throws Exception {
         when(currentUser.email()).thenReturn("ana@example.com");
         when(accountService.listActivity(8L, "ana@example.com")).thenReturn(List.of(
-                new ActivityResponse(3L, 8L, new BigDecimal("20.00"), Instant.parse("2026-11-19T15:00:00Z"), "nueva"),
-                new ActivityResponse(1L, 8L, new BigDecimal("10.00"), Instant.parse("2026-11-19T10:00:00Z"), "vieja")));
+                new ActivityResponse(3L, 8L, new BigDecimal("20.00"), Instant.parse("2026-11-19T15:00:00Z"), "nueva", "MOVIMIENTO", null),
+                new ActivityResponse(1L, 8L, new BigDecimal("10.00"), Instant.parse("2026-11-19T10:00:00Z"), "vieja", "MOVIMIENTO", null)));
 
         mockMvc.perform(get("/accounts/8/activity"))
                 .andExpect(status().isOk())
@@ -98,7 +100,7 @@ class AccountControllerTest {
     void returnsOneTransference() throws Exception {
         when(currentUser.email()).thenReturn("ana@example.com");
         when(accountService.getTransference(8L, 3L, "ana@example.com")).thenReturn(
-                new ActivityResponse(3L, 8L, new BigDecimal("20.00"), Instant.parse("2026-11-19T15:00:00Z"), "ingreso"));
+                new ActivityResponse(3L, 8L, new BigDecimal("20.00"), Instant.parse("2026-11-19T15:00:00Z"), "ingreso", "INGRESO", 5L));
 
         mockMvc.perform(get("/accounts/8/activity/transferences/3"))
                 .andExpect(status().isOk())
@@ -115,6 +117,23 @@ class AccountControllerTest {
         mockMvc.perform(get("/accounts/8/activity/transferences/99"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("La transferencia no existe"));
+    }
+
+    @Test
+    void depositReturnsCreated() throws Exception {
+        when(currentUser.email()).thenReturn("ana@example.com");
+        when(accountService.deposit(org.mockito.ArgumentMatchers.eq(8L), org.mockito.ArgumentMatchers.eq("ana@example.com"), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new ActivityResponse(9L, 8L, new BigDecimal("100.00"), Instant.parse("2026-12-01T15:00:00Z"),
+                        "Ingreso desde tarjeta DEBIT", "INGRESO", 5L));
+
+        mockMvc.perform(post("/accounts/8/transferences")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"amount":100.00,"cardId":5}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.type").value("INGRESO"))
+                .andExpect(jsonPath("$.amount").value(100.00));
     }
 
     @Test

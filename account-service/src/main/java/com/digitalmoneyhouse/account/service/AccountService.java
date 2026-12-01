@@ -2,18 +2,23 @@ package com.digitalmoneyhouse.account.service;
 
 import com.digitalmoneyhouse.account.dto.AccountDetailsResponse;
 import com.digitalmoneyhouse.account.dto.ActivityResponse;
+import com.digitalmoneyhouse.account.dto.DepositRequest;
 import com.digitalmoneyhouse.account.dto.TransactionResponse;
 import com.digitalmoneyhouse.account.entity.Account;
+import com.digitalmoneyhouse.account.entity.Card;
+import com.digitalmoneyhouse.account.entity.Transaction;
 import com.digitalmoneyhouse.account.exception.ConflictException;
 import com.digitalmoneyhouse.account.exception.ForbiddenException;
 import com.digitalmoneyhouse.account.exception.ResourceNotFoundException;
 import com.digitalmoneyhouse.account.exception.ValidationException;
 import com.digitalmoneyhouse.account.repository.AccountRepository;
+import com.digitalmoneyhouse.account.repository.CardRepository;
 import com.digitalmoneyhouse.account.repository.TransactionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 @Service
@@ -23,14 +28,17 @@ public class AccountService {
 
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
+    private final CardRepository cardRepository;
     private final AccountIdentifierGenerator identifierGenerator;
 
     public AccountService(
             AccountRepository accountRepository,
             TransactionRepository transactionRepository,
+            CardRepository cardRepository,
             AccountIdentifierGenerator identifierGenerator) {
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
+        this.cardRepository = cardRepository;
         this.identifierGenerator = identifierGenerator;
     }
 
@@ -87,6 +95,30 @@ public class AccountService {
         return transactionRepository.findByIdAndAccountId(transferenceId, account.getId())
                 .map(ActivityResponse::from)
                 .orElseThrow(() -> new ResourceNotFoundException("La transferencia no existe"));
+    }
+
+    @Transactional
+    public ActivityResponse deposit(Long accountId, String email, DepositRequest request) {
+        Account account = ownedAccount(accountId, email);
+        Card card = cardRepository.findById(request.cardId())
+                .orElseThrow(() -> new ResourceNotFoundException("La tarjeta no existe"));
+        if (card.getAccountId() == null || !card.getAccountId().equals(account.getId())) {
+            throw new ValidationException("La tarjeta no está asociada a esta cuenta");
+        }
+        account.setBalance(account.getBalance().add(request.amount()));
+        accountRepository.save(account);
+
+        Transaction transaction = new Transaction();
+        transaction.setAccountId(account.getId());
+        transaction.setAmount(request.amount());
+        transaction.setCreatedAt(Instant.now());
+        transaction.setType("INGRESO");
+        transaction.setCardId(request.cardId());
+        String description = request.description() == null || request.description().isBlank()
+                ? "Ingreso desde tarjeta " + card.getType()
+                : request.description().trim();
+        transaction.setDescription(description);
+        return ActivityResponse.from(transactionRepository.save(transaction));
     }
 
     @Transactional

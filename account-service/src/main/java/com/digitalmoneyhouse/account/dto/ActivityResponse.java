@@ -10,16 +10,21 @@ public record ActivityResponse(
         Long accountId,
         BigDecimal amount,
         Instant date,
-        String description
+        String description,
+        String type,
+        Long cardId
 ) {
 
     public static ActivityResponse from(Transaction transaction) {
+        String type = transaction.getType() == null ? "MOVIMIENTO" : transaction.getType();
         return new ActivityResponse(
                 transaction.getId(),
                 transaction.getAccountId(),
                 transaction.getAmount(),
                 transaction.getCreatedAt(),
-                transaction.getDescription()
+                transaction.getDescription(),
+                type,
+                transaction.getCardId()
         );
     }
 }
