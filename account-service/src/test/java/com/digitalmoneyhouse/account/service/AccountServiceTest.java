@@ -104,6 +104,25 @@ class AccountServiceTest {
     }
 
     @Test
+    void getTransferenceReturnsTheMovementOfThatAccount() {
+        when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
+        when(transactionRepository.findByIdAndAccountId(3L, 8L)).thenReturn(Optional.of(transaction(3L, "ingreso")));
+
+        var detail = accountService.getTransference(8L, 3L, "ana@example.com");
+
+        assertEquals(3L, detail.id());
+        assertEquals("ingreso", detail.description());
+    }
+
+    @Test
+    void getTransferenceReturnsNotFoundWhenItIsNotOnTheAccount() {
+        when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
+        when(transactionRepository.findByIdAndAccountId(99L, 8L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> accountService.getTransference(8L, 99L, "ana@example.com"));
+    }
+
+    @Test
     void updateAliasRejectsATakenAlias() {
         when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
         when(accountRepository.existsByAliasAndIdNot("rio.mar.sol", 8L)).thenReturn(true);

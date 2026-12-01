@@ -81,6 +81,14 @@ public class AccountService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public ActivityResponse getTransference(Long accountId, Long transferenceId, String email) {
+        Account account = ownedAccount(accountId, email);
+        return transactionRepository.findByIdAndAccountId(transferenceId, account.getId())
+                .map(ActivityResponse::from)
+                .orElseThrow(() -> new ResourceNotFoundException("La transferencia no existe"));
+    }
+
     @Transactional
     public AccountDetailsResponse updateAlias(Long id, String email, String alias) {
         Account account = ownedAccount(id, email);

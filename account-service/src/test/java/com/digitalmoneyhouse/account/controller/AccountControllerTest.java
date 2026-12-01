@@ -95,6 +95,29 @@ class AccountControllerTest {
     }
 
     @Test
+    void returnsOneTransference() throws Exception {
+        when(currentUser.email()).thenReturn("ana@example.com");
+        when(accountService.getTransference(8L, 3L, "ana@example.com")).thenReturn(
+                new ActivityResponse(3L, 8L, new BigDecimal("20.00"), Instant.parse("2026-11-19T15:00:00Z"), "ingreso"));
+
+        mockMvc.perform(get("/accounts/8/activity/transferences/3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.description").value("ingreso"))
+                .andExpect(jsonPath("$.amount").value(20.00));
+    }
+
+    @Test
+    void returns404WhenTheTransferenceDoesNotExist() throws Exception {
+        when(currentUser.email()).thenReturn("ana@example.com");
+        when(accountService.getTransference(8L, 99L, "ana@example.com"))
+                .thenThrow(new ResourceNotFoundException("La transferencia no existe"));
+
+        mockMvc.perform(get("/accounts/8/activity/transferences/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("La transferencia no existe"));
+    }
+
+    @Test
     void returns404WhenAccountDoesNotExist() throws Exception {
         when(currentUser.email()).thenReturn("ana@example.com");
         when(accountService.getById(8L, "ana@example.com"))

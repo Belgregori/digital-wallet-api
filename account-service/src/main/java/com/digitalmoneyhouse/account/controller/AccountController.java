@@ -47,6 +47,11 @@ public class AccountController {
         return accountService.listActivity(id, currentUser.email());
     }
 
+    @GetMapping("/{id}/activity/transferences/{transferenceId}")
+    public ActivityResponse transference(@PathVariable Long id, @PathVariable Long transferenceId) {
+        return accountService.getTransference(id, transferenceId, currentUser.email());
+    }
+
     @GetMapping("/{id}/transactions")
     public List<TransactionResponse> transactions(
             @PathVariable Long id,
