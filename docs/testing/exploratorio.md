@@ -29,7 +29,7 @@ Hallazgos:
 
 ## Sesión EXP-02 — Límites de datos y arranque
 
-- Fecha: a ejecutar en el próximo ciclo, antes de cerrar el Sprint 1.
+- Fecha: 2026-12-01. Ejecutada contra el gateway en el puerto 8080.
 - Objetivo: encontrar combinaciones de datos que el alta acepta y no deberían persistirse, y ver qué pasa si falta una variable de entorno.
 - Charter: 30 minutos sobre `POST /users/register` y el arranque de users y auth.
 
@@ -44,4 +44,25 @@ Los hallazgos de esta sesión se anotan en esta tabla y, si se confirman, pasan 
 
 | Id | Escenario | Resultado | ¿Pasa a regresión? |
 |---|---|---|---|
-| | | | |
+| EXP-02-01 | Nombre de un carácter, teléfono con letras, contraseña corta, email sin dominio y DNI de un dígito | 400 con un mensaje por campo | Ya está en REG-03 |
+| EXP-02-02 | Login de un email que no existe | 401 con "Email o contraseña incorrectos" | Ya está en REG-01 |
+| EXP-02-03 | `/internal/users` ya no existe | 404 | Ya está en REG-06 |
+
+El arranque sin `DB_PASSWORD`, `JWT_SECRET` o `INTERNAL_API_KEY` no se volvió a correr en esta pasada: los servicios ya estaban arriba con esas variables.
+
+## Sesión EXP-03 — Correcciones del sprint
+
+- Fecha: 2026-12-01.
+- Objetivo: confirmar el PATCH parcial, el tope del alias, las tarjetas vencidas o repetidas y el token después del logout.
+- Charter: una pasada sobre `PATCH /users/{id}`, `PATCH /accounts/{id}` y `POST /accounts/{id}/cards`.
+
+| Id | Escenario | Resultado | ¿Pasa a regresión? |
+|---|---|---|---|
+| EXP-03-01 | JSON mal formado al editar el usuario | 400 con "El cuerpo de la petición es inválido" | REG-13 |
+| EXP-03-02 | Alias de más de 255 caracteres | 400 antes de llegar a la base | REG-13 |
+| EXP-03-03 | Tarjeta vencida y la misma tarjeta dos veces | 400 y 409 | REG-14 y REG-16 |
+| EXP-03-04 | Tarjeta que no existe | 200 con `{}` | REG-14 |
+| EXP-03-05 | Cuenta, movimientos y usuario que no existen | 404 | REG-17 |
+| EXP-03-06 | El mismo token después del logout | 403 en cuenta, usuario y alias | REG-18 |
+
+La evidencia está en [ejecucion-2026-12-01.log](ejecucion-2026-12-01.log).

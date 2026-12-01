@@ -1,0 +1,25 @@
+﻿fecha 2026-12-01
+entorno: eureka 8761, gateway 8080, users 8081, auth 8082, account 8083
+
+Smoke RestAssured (smoke-tests, mvn test): 17 pruebas, 0 fallos. BUILD SUCCESS a las 12:32.
+
+Casos manuales contra el gateway. El token no se guarda en este archivo.
+
+| Caso | Resultado |
+|---|---|
+| POST /users/register | 201, sin password, con CVU de 22 y alias de tres palabras |
+| POST /auth/login | 200 con token |
+| PATCH /users/{id} con JSON mal formado `{` | 400, mensaje "El cuerpo de la petición es inválido" |
+| PATCH /users/{id} solo con teléfono | 201 y el teléfono nuevo |
+| PATCH /accounts/{id} con alias de más de 255 caracteres | 400, "El alias admite hasta 255 caracteres" |
+| POST /accounts/{id}/cards vencida (01/20) | 400, "La tarjeta está vencida" |
+| POST /accounts/{id}/cards válida | 201, sin CVV en la respuesta |
+| Repetir esa tarjeta en la misma cuenta | 409, "La tarjeta ya está asociada a esta cuenta" |
+| GET tarjeta inexistente | 200 `{}` |
+| GET /accounts/999999 | 404, "La cuenta no existe" |
+| GET /accounts/999999/transactions | 404, "La cuenta no existe" |
+| GET /users/999999 | 404, "El usuario no existe" |
+| POST /user/logout | 200, "Sesión cerrada" |
+| GET cuenta, GET usuario y PATCH alias con el token ya cerrado | 403, "El token no es válido" |
+| Login con usuario inexistente | 401, "Email o contraseña incorrectos" |
+| Registro con nombre, DNI, email, teléfono y contraseña inválidos | 400 con el detalle de cada campo |

@@ -7,6 +7,7 @@ import com.digitalmoneyhouse.account.exception.GlobalExceptionHandler;
 import com.digitalmoneyhouse.account.exception.ResourceNotFoundException;
 import com.digitalmoneyhouse.account.security.CurrentUser;
 import com.digitalmoneyhouse.account.security.JwtTokenService;
+import com.digitalmoneyhouse.account.security.TokenRevocationChecker;
 import com.digitalmoneyhouse.account.service.AccountService;
 import com.digitalmoneyhouse.account.service.CardService;
 import org.junit.jupiter.api.Test;
@@ -50,6 +51,9 @@ class AccountControllerTest {
 
     @MockitoBean
     private JwtTokenService jwtTokenService;
+
+    @MockitoBean
+    private TokenRevocationChecker tokenRevocationChecker;
 
     @Test
     void returnsAvailableBalance() throws Exception {

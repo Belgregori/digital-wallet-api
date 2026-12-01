@@ -13,7 +13,9 @@ import com.digitalmoneyhouse.account.repository.CardRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.YearMonth;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class CardService {
@@ -55,9 +57,9 @@ public class CardService {
     }
 
     @Transactional(readOnly = true)
-    public CardResponse get(Long accountId, Long cardId, String email) {
+    public Optional<CardResponse> find(Long accountId, Long cardId, String email) {
         ownedAccount(accountId, email);
-        return CardResponse.from(cardOnAccount(accountId, cardId));
+        return cardRepository.findByIdAndAccountId(cardId, accountId).map(CardResponse::from);
     }
 
     @Transactional
@@ -67,7 +69,11 @@ public class CardService {
     }
 
     private Card link(Account account, Card card) {
-        if (card.getAccountId() != null && !card.getAccountId().equals(account.getId())) {
+        rejectExpired(card.getExpirationDate());
+        if (account.getId().equals(card.getAccountId())) {
+            throw new ConflictException("La tarjeta ya está asociada a esta cuenta");
+        }
+        if (card.getAccountId() != null) {
             throw new ConflictException("La tarjeta está asociada a otra cuenta");
         }
         card.setAccountId(account.getId());
@@ -93,6 +99,7 @@ public class CardService {
                 || request.expirationDate() == null || request.cvv() == null || request.type() == null) {
             throw new ValidationException("Faltan datos de la tarjeta");
         }
+        rejectExpired(request.expirationDate());
     }
 
     private Card newCard(CardRequest request, Long accountId) {
@@ -101,8 +108,15 @@ public class CardService {
         card.setNumber(request.number());
         card.setHolderName(request.holderName().trim());
         card.setExpirationDate(request.expirationDate());
-        card.setCvv(request.cvv());
         card.setType(request.type());
         return card;
+    }
+
+    private void rejectExpired(String expirationDate) {
+        String[] parts = expirationDate.split("/");
+        YearMonth expiration = YearMonth.of(2000 + Integer.parseInt(parts[1]), Integer.parseInt(parts[0]));
+        if (expiration.isBefore(YearMonth.now())) {
+            throw new ValidationException("La tarjeta está vencida");
+        }
     }
 }

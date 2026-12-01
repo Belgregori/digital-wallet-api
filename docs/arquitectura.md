@@ -50,7 +50,12 @@ flowchart TB
     cliente -->|HTTP público| gw
     gw -->|lb://users-service| us
     gw -->|lb://auth-service| au
+    gw -->|lb://account-service /accounts y /cards| ac
     au -->|HTTP interno con X-Internal-Token| us
+    us -->|abre la cuenta| ac
+    gw -->|consulta tokens revocados| au
+    us -->|consulta tokens revocados| au
+    ac -->|consulta tokens revocados| au
     us -->|JDBC digital_wallet_users| my
     ac -->|JDBC digital_wallet_accounts| my
     gw --- eu
@@ -63,8 +68,12 @@ flowchart TB
 |---|---|---|---|
 | Cliente | api-gateway | 8080 | Registro, login y logout |
 | api-gateway | users-service | 8081 | `/users/**` |
-| api-gateway | auth-service | 8082 | `/auth/**` y `/user/logout` |
+| api-gateway | auth-service | 8082 | `/auth/**`, `/user/logout` y consulta de tokens revocados |
+| api-gateway | account-service | 8083 | `/accounts/**` y `/cards/**` |
 | auth-service | users-service | 8081 | Verificación de credenciales, solo con clave interna |
+| users-service | account-service | 8083 | Alta de la cuenta y lectura de CVU y alias |
+| users-service | auth-service | 8082 | Consulta de tokens revocados |
+| account-service | auth-service | 8082 | Consulta de tokens revocados |
 | users-service | MySQL | 3306 | Base `digital_wallet_users` |
 | account-service | MySQL | 3306 | Base `digital_wallet_accounts` |
 | Cada servicio | eureka-server | 8761 | Registro y descubrimiento |

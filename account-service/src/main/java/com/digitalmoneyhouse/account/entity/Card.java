@@ -28,9 +28,6 @@ public class Card {
     @Column(nullable = false, length = 5)
     private String expirationDate;
 
-    @Column(nullable = false, length = 4)
-    private String cvv;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private CardType type;
@@ -69,14 +66,6 @@ public class Card {
 
     public void setExpirationDate(String expirationDate) {
         this.expirationDate = expirationDate;
-    }
-
-    public String getCvv() {
-        return cvv;
-    }
-
-    public void setCvv(String cvv) {
-        this.cvv = cvv;
     }
 
     public CardType getType() {

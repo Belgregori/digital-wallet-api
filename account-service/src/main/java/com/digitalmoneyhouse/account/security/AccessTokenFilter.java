@@ -20,9 +20,11 @@ public class AccessTokenFilter extends OncePerRequestFilter {
     public static final String EMAIL_ATTRIBUTE = "authenticatedEmail";
 
     private final JwtTokenService jwtTokenService;
+    private final TokenRevocationChecker tokenRevocationChecker;
 
-    public AccessTokenFilter(JwtTokenService jwtTokenService) {
+    public AccessTokenFilter(JwtTokenService jwtTokenService, TokenRevocationChecker tokenRevocationChecker) {
         this.jwtTokenService = jwtTokenService;
+        this.tokenRevocationChecker = tokenRevocationChecker;
     }
 
     @Override
@@ -56,13 +58,27 @@ public class AccessTokenFilter extends OncePerRequestFilter {
             }
             case VALID -> request.setAttribute(EMAIL_ATTRIBUTE, jwtTokenService.extractEmail(token));
         }
+        try {
+            if (tokenRevocationChecker.isRevoked(token)) {
+                writeForbidden(response, "El token no es válido");
+                return;
+            }
+        } catch (RuntimeException exception) {
+            writeError(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
+                    "Internal Server Error", "Error interno del servidor");
+            return;
+        }
         filterChain.doFilter(request, response);
     }
 
     private void writeForbidden(HttpServletResponse response, String message) throws IOException {
-        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        writeError(response, HttpServletResponse.SC_FORBIDDEN, "Forbidden", message);
+    }
+
+    private void writeError(HttpServletResponse response, int status, String error, String message) throws IOException {
+        response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.getWriter().write(
-                "{\"status\":403,\"error\":\"Forbidden\",\"message\":\"" + message + "\"}");
+                "{\"status\":" + status + ",\"error\":\"" + error + "\",\"message\":\"" + message + "\"}");
     }
 }

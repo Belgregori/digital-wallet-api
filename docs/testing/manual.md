@@ -24,7 +24,7 @@ Los ids de smoke y regresión se agrupan en [suites.md](suites.md).
 ### SMK-04 Swagger
 
 1. Abrir `/swagger-ui/index.html` en los puertos 8081, 8082 y 8083.
-2. Esperado: 200. Users muestra el registro. Auth muestra login y logout. Account no define operaciones.
+2. Esperado: 200. Users muestra el registro y el perfil. Auth muestra login y logout. Account muestra saldo, movimientos, alias y tarjetas.
 
 ## Regresión
 
@@ -128,19 +128,37 @@ El token sale de SMK-02. Los id salen de la respuesta del registro: `id` del usu
 
 ### REG-13 Edición de perfil y alias
 
-1. `PUT /users/{userId}` con nombre, apellido y teléfono válidos.
+1. `PATCH /users/{userId}` con nombre, apellido y teléfono. Se puede mandar solo uno de esos campos, o también DNI, email o contraseña.
 2. `PATCH /accounts/{accountId}` con `{ "alias": "rio.mar.sol" }`.
-3. Esperado: 200 y los datos nuevos. Un alias que no son tres palabras responde 400. Un alias ya usado responde 409.
+3. Esperado: 201 en el usuario y 200 en el alias. Un JSON mal formado responde 400 con mensaje. Un alias de más de 255 caracteres responde 400. Un alias ya usado responde 409.
 
 ### REG-14 Tarjeta en otra cuenta
 
 1. Asociar una tarjeta a la cuenta A.
 2. Con el dueño de la cuenta B, `POST /accounts/{cuentaB}/cards` con el mismo `cardId`.
 3. Esperado: 409.
-4. `GET /cards/accounts/{cuentaA}/cards/999999` responde 404.
+4. `GET /cards/accounts/{cuentaA}/cards/999999` responde 200 con `{}`.
 5. Borrar una tarjeta que no está en la cuenta responde 404.
+6. Mandar otra vez la misma tarjeta a la misma cuenta responde 409.
+7. Una tarjeta con vencimiento anterior al mes actual responde 400. El CVV se valida y no se guarda.
 
 ### REG-15 Error 500 en cuenta
 
 1. Con `account-service` detenido, `GET /accounts/{accountId}` con un token vigente.
 2. Esperado: 500 o 503, sin la clave de MySQL ni el secreto JWT en el cuerpo.
+
+### REG-16 Datos inválidos de tarjeta
+
+1. `POST /accounts/{accountId}/cards` con CVV de dos dígitos, número corto y vencimiento `13/30`.
+2. Esperado: 400 con un mensaje, en cada caso.
+
+### REG-17 Recursos inexistentes
+
+1. Con un token vigente, `GET /accounts/999999`, `GET /accounts/999999/transactions` y `GET /users/999999`.
+2. Esperado: 404 en los tres.
+
+### REG-18 Token después del logout
+
+1. `POST /user/logout` con un token vigente.
+2. Con ese mismo token, `GET /accounts/{accountId}`, `GET /users/{userId}` y `PATCH /accounts/{accountId}`.
+3. Esperado: 403 en las tres lecturas y en el cambio de alias.

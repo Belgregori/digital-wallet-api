@@ -17,11 +17,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 @Service
 public class UserService {
 
     private static final String INVALID_CREDENTIALS = "Email o contraseña incorrectos";
+    private static final Pattern EMAIL = Pattern.compile("^[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}$");
 
     private final UserRepository userRepository;
     private final AccountProvisioning accountProvisioning;
@@ -70,9 +72,45 @@ public class UserService {
     @Transactional
     public UserProfileResponse update(Long id, String email, UserUpdateRequest request) {
         User user = ownedUser(id, email);
-        user.setFirstName(request.firstName().trim());
-        user.setLastName(request.lastName().trim());
-        user.setPhoneNumber(request.phoneNumber().trim());
+        boolean changed = false;
+        if (request.firstName() != null) {
+            user.setFirstName(requiredText(request.firstName(), "El nombre es obligatorio"));
+            changed = true;
+        }
+        if (request.lastName() != null) {
+            user.setLastName(requiredText(request.lastName(), "El apellido es obligatorio"));
+            changed = true;
+        }
+        if (request.dni() != null) {
+            String dni = request.dni().trim();
+            if (userRepository.existsByDniAndIdNot(dni, user.getId())) {
+                throw new ValidationException("El DNI ya está registrado");
+            }
+            user.setDni(dni);
+            changed = true;
+        }
+        if (request.email() != null) {
+            String updatedEmail = request.email().trim().toLowerCase();
+            if (!EMAIL.matcher(updatedEmail).matches()) {
+                throw new ValidationException("El email no es válido");
+            }
+            if (userRepository.existsByEmailIgnoreCaseAndIdNot(updatedEmail, user.getId())) {
+                throw new ValidationException("El email ya está registrado");
+            }
+            user.setEmail(updatedEmail);
+            changed = true;
+        }
+        if (request.phoneNumber() != null) {
+            user.setPhoneNumber(request.phoneNumber().trim());
+            changed = true;
+        }
+        if (request.password() != null) {
+            user.setPassword(passwordEncoder.encode(request.password()));
+            changed = true;
+        }
+        if (!changed) {
+            throw new ValidationException("No hay datos para actualizar");
+        }
         return toProfile(userRepository.save(user));
     }
 
@@ -90,6 +128,14 @@ public class UserService {
             throw new UnauthorizedException(INVALID_CREDENTIALS);
         }
         return user.get().getEmail();
+    }
+
+    private String requiredText(String value, String message) {
+        String trimmed = value.trim();
+        if (trimmed.isEmpty()) {
+            throw new ValidationException(message);
+        }
+        return trimmed;
     }
 
     private User ownedUser(Long id, String email) {

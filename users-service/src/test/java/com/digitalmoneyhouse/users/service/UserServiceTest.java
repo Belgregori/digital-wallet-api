@@ -80,7 +80,8 @@ class UserServiceTest {
                 new AccountResponse(2L, "1234567890123456789012", "sol.luna.rio", new BigDecimal("0.00")));
 
         var profile = userService.profile(1L, "ana@example.com");
-        var updated = userService.update(1L, "ana@example.com", new UserUpdateRequest("Ana Maria", "Perez", "1199887766"));
+        var updated = userService.update(1L, "ana@example.com",
+                new UserUpdateRequest("Ana Maria", "Perez", null, null, "1199887766", null));
 
         assertEquals("sol.luna.rio", profile.alias());
         assertEquals("1234567890123456789012", profile.cvu());

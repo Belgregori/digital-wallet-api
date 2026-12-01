@@ -17,9 +17,9 @@ La clave de MySQL, el secreto JWT y la clave del endpoint interno no están en l
 |---|---|
 | `DB_USERNAME` | Usuario de MySQL. Si no se define, usa `root`. |
 | `DB_PASSWORD` | Clave de MySQL. Obligatoria en users y account. |
-| `JWT_SECRET` | Secreto HMAC del token. Mínimo 32 caracteres. Obligatoria en auth. |
+| `JWT_SECRET` | Secreto HMAC del token. Mínimo 32 caracteres. Obligatoria en api-gateway, auth-service, users-service y account-service. Sin esta variable el gateway no arranca. |
 | `JWT_EXPIRATION_MS` | Vida del token en milisegundos. Por defecto `86400000` (24 horas). |
-| `INTERNAL_API_KEY` | Secreto compartido entre auth y users para `POST /internal/credentials/verify`. Tiene que ser el mismo valor en ambos servicios. |
+| `INTERNAL_API_KEY` | Secreto interno. El mismo valor en auth-service, users-service y account-service. Auth lo exige para verificar credenciales. Users y account lo usan para consultar la blacklist de tokens en auth. |
 
 Ejemplo en PowerShell, con valores propios:
 
@@ -78,7 +78,7 @@ Con los cinco servicios levantados, la suite de smoke contra el gateway está en
 
 ```powershell
 cd smoke-tests
-mvn test -Dsmoke=true
+mvn test
 ```
 
 ## Servicios

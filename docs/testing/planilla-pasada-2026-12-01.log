@@ -1,0 +1,31 @@
+﻿fecha 2026-12-01
+gateway http://localhost:8080
+smoke automatico: smoke-tests mvn test, 17 pruebas, 0 fallos (12:32)
+
+SMK-01 Aprobado. POST /users/register 201, sin password, CVU de 22 digitos, alias de tres palabras, balance 0.00.
+SMK-02 Aprobado. POST /auth/login 200 con token.
+SMK-03 Aprobado. POST /user/logout 200 {"message":"Sesión cerrada"}.
+SMK-04 Aprobado. GET /swagger-ui/index.html 200 en 8081, 8082 y 8083. OpenAPI: users /users/register y /users/{id}; auth login y logout; account accounts, cards, transactions, alias y balance.
+SMK-05 Aprobado. GET /accounts/4 200, balance 0.00, CVU de 22, alias de tres palabras.
+SMK-06 Aprobado. GET /accounts/4/transactions?limit=5 200 [].
+SMK-07 Aprobado. GET /users/4 200 con nombre, apellido, DNI, email, telefono, cvu y alias. Sin password.
+SMK-08 Aprobado. POST /cards 201 sin cvv. POST asociar 201. GET listado 200. GET detalle 200. DELETE 200 {"message":"Tarjeta eliminada"}.
+
+REG-01 Aprobado. Email inexistente y contraseña distinta: ambos 401 "Email o contraseña incorrectos".
+REG-02 Aprobado. email no-es-email: 400 "email: El email no es válido".
+REG-03 Aprobado. Cuerpo incompleto 400. password "corta" 400 "La contraseña debe tener entre 8 y 72 caracteres".
+REG-04 Aprobado. Logout con JWT vencido 401 "El token está vencido". El segundo intento tambien 401.
+REG-05 Aprobado. Sin Authorization 400 "El token es obligatorio". Token alterado 401 "El token no es válido".
+REG-06 Aprobado. GET /internal/users sin clave 401 "No autorizado". Con clave interna 404 "El recurso no existe", sin credenciales. POST /internal/credentials/verify por el gateway 404.
+REG-07 Aprobado. Tres altas 201. Tres CVU de 22 digitos distintos y tres alias distintos.
+REG-08 Aprobado. Con users-service detenido, POST /users/register 500. El cuerpo no trae la clave de MySQL ni el secreto JWT. Con el servicio de nuevo arriba, el alta responde 201.
+REG-09 Aprobado. digital_wallet_users.users.password del usuario de SMK-01: prefijo bcrypt, longitud 60, no contiene la contraseña enviada.
+REG-10 Aprobado. GET /accounts sin token 403 "No tenés permiso para acceder". Con JWT vencido 403 "El token está vencido".
+REG-11 Aprobado. GET de la cuenta de otro usuario 403 "No tenés permiso para ver esta cuenta".
+REG-12 Aprobado. GET /accounts/abc y GET /users/abc 400 "La petición es inválida".
+REG-13 Aprobado. PATCH usuario solo telefono 201. JSON mal formado 400 "El cuerpo de la petición es inválido". PATCH alias 200. Alias repetido 409 "El alias ya está en uso". Alias de mas de 255 400.
+REG-14 Aprobado. Misma tarjeta en otra cuenta 409 "La tarjeta está asociada a otra cuenta". Detalle inexistente 200 {}. DELETE de una tarjeta que no esta 404. Repetir en la misma cuenta 409. Vencida 400 "La tarjeta está vencida". La respuesta no incluye CVV.
+REG-15 Aprobado. Con account-service detenido, GET /accounts/{id} 500 "Error interno del servidor". Sin clave de MySQL ni secreto JWT.
+REG-16 Aprobado. CVV de dos digitos 400. Numero corto 400. Vencimiento 13/30 400.
+REG-17 Aprobado. GET /accounts/999999, /transactions y /users/999999: 404.
+REG-18 Aprobado. Despues del logout, GET cuenta, GET usuario y PATCH alias: 403 "El token no es válido".

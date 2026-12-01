@@ -5,7 +5,7 @@ import com.digitalmoneyhouse.account.entity.Account;
 import com.digitalmoneyhouse.account.entity.Card;
 import com.digitalmoneyhouse.account.entity.CardType;
 import com.digitalmoneyhouse.account.exception.ConflictException;
-import com.digitalmoneyhouse.account.exception.ResourceNotFoundException;
+import com.digitalmoneyhouse.account.exception.ValidationException;
 import com.digitalmoneyhouse.account.repository.AccountRepository;
 import com.digitalmoneyhouse.account.repository.CardRepository;
 import org.junit.jupiter.api.Test;
@@ -21,6 +21,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -56,6 +57,7 @@ class CardServiceTest {
         Card card = new Card();
         card.setAccountId(99L);
         card.setNumber("4111111111111111");
+        card.setExpirationDate("12/28");
         when(cardRepository.findById(3L)).thenReturn(Optional.of(card));
 
         assertThrows(ConflictException.class, () -> cardService.associate(8L, "ana@example.com", cardRequest(3L)));
@@ -79,11 +81,30 @@ class CardServiceTest {
     }
 
     @Test
-    void getReturnsNotFoundWhenTheCardIsNotOnTheAccount() {
+    void findReturnsEmptyWhenTheCardIsNotOnTheAccount() {
         when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
         when(cardRepository.findByIdAndAccountId(3L, 8L)).thenReturn(Optional.empty());
 
-        assertThrows(ResourceNotFoundException.class, () -> cardService.get(8L, 3L, "ana@example.com"));
+        assertTrue(cardService.find(8L, 3L, "ana@example.com").isEmpty());
+    }
+
+    @Test
+    void associateRejectsACardAlreadyOnTheSameAccount() {
+        when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
+        Card card = withId(new Card(), 3L);
+        card.setAccountId(8L);
+        card.setExpirationDate("12/28");
+        when(cardRepository.findById(3L)).thenReturn(Optional.of(card));
+
+        assertThrows(ConflictException.class, () -> cardService.associate(8L, "ana@example.com", cardRequest(3L)));
+    }
+
+    @Test
+    void associateRejectsAnExpiredCard() {
+        when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
+        CardRequest expired = new CardRequest(null, "4111111111111111", "Ana Perez", "01/20", "123", CardType.DEBIT);
+
+        assertThrows(ValidationException.class, () -> cardService.associate(8L, "ana@example.com", expired));
     }
 
     private CardRequest cardRequest(Long cardId) {

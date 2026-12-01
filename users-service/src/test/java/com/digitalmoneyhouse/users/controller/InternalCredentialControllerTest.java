@@ -3,6 +3,7 @@ package com.digitalmoneyhouse.users.controller;
 import com.digitalmoneyhouse.users.exception.GlobalExceptionHandler;
 import com.digitalmoneyhouse.users.security.InternalApiKeyFilter;
 import com.digitalmoneyhouse.users.security.JwtTokenService;
+import com.digitalmoneyhouse.users.security.TokenRevocationChecker;
 import com.digitalmoneyhouse.users.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +38,9 @@ class InternalCredentialControllerTest {
 
     @MockitoBean
     private JwtTokenService jwtTokenService;
+
+    @MockitoBean
+    private TokenRevocationChecker tokenRevocationChecker;
 
     @Test
     void rejectsCallsWithoutInternalToken() throws Exception {

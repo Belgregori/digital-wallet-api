@@ -9,6 +9,7 @@ import com.digitalmoneyhouse.users.exception.ValidationException;
 import com.digitalmoneyhouse.users.dto.UserProfileResponse;
 import com.digitalmoneyhouse.users.security.CurrentUser;
 import com.digitalmoneyhouse.users.security.JwtTokenService;
+import com.digitalmoneyhouse.users.security.TokenRevocationChecker;
 import com.digitalmoneyhouse.users.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +27,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -50,6 +51,9 @@ class UserControllerTest {
 
     @MockitoBean
     private JwtTokenService jwtTokenService;
+
+    @MockitoBean
+    private TokenRevocationChecker tokenRevocationChecker;
 
     @Test
     void registerReturnsCreatedWithoutPassword() throws Exception {
@@ -105,12 +109,12 @@ class UserControllerTest {
                         1L, "Ana Maria", "Perez", "12345678", "ana@example.com", "1199887766",
                         "1234567890123456789012", "sol.luna.rio"));
 
-        mockMvc.perform(put("/users/1")
+        mockMvc.perform(patch("/users/1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"firstName":"Ana Maria","lastName":"Perez","phoneNumber":"1199887766"}
                                 """))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.firstName").value("Ana Maria"))
                 .andExpect(jsonPath("$.phoneNumber").value("1199887766"));
     }

@@ -20,7 +20,6 @@
     <properties>
         <java.version>17</java.version>
         <rest-assured.version>5.5.1</rest-assured.version>
-        <smoke>false</smoke>
     </properties>
 
     <dependencies>
@@ -37,17 +36,4 @@
         </dependency>
     </dependencies>
 
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <configuration>
-                    <systemPropertyVariables>
-                        <smoke>${smoke}</smoke>
-                    </systemPropertyVariables>
-                </configuration>
-            </plugin>
-        </plugins>
-    </build>
 </project>

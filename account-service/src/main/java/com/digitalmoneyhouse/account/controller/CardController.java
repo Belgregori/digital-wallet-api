@@ -41,8 +41,10 @@ public class CardController {
     }
 
     @GetMapping("/accounts/{accountId}/cards/{cardId}")
-    public CardResponse get(@PathVariable Long accountId, @PathVariable Long cardId) {
-        return cardService.get(accountId, cardId, currentUser.email());
+    public ResponseEntity<?> get(@PathVariable Long accountId, @PathVariable Long cardId) {
+        return cardService.find(accountId, cardId, currentUser.email())
+                .<ResponseEntity<?>>map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.ok(java.util.Map.of()));
     }
 
     @DeleteMapping("/accounts/{accountId}/cards/{cardId}")
