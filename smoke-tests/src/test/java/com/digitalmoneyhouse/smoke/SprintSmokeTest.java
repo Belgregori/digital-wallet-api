@@ -41,7 +41,7 @@ class SprintSmokeTest {
     @Order(1)
     void registerCreatesTheUserAndTheAccount() {
         String dni = String.format("%08d", Math.floorMod(System.nanoTime(), 100_000_000L));
-        var registered = given()
+        var registeredResponse = given()
                 .contentType(ContentType.JSON)
                 .body("""
                         {
@@ -61,9 +61,11 @@ class SprintSmokeTest {
                 .body("account.cvu", matchesPattern("\\d{22}"))
                 .body("account.alias", matchesPattern("[a-z]+\\.[a-z]+\\.[a-z]+"))
                 .body("account.balance", anyOf(equalTo(0), equalTo(0.0f), equalTo(0.0)))
-                .extract();
-        userId = registered.path("id");
-        accountId = registered.path("account.id");
+                .extract()
+                .response();
+        userId = registeredResponse.path("id");
+        accountId = registeredResponse.path("account.id");
+        EmailVerification.confirm(email, registeredResponse);
     }
 
     @Test

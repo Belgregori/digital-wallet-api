@@ -20,6 +20,12 @@ La clave de MySQL, el secreto JWT y la clave del endpoint interno no están en l
 | `JWT_SECRET` | Secreto HMAC del token. Mínimo 32 caracteres. Obligatoria en api-gateway, auth-service, users-service y account-service. Sin esta variable el gateway no arranca. |
 | `JWT_EXPIRATION_MS` | Vida del token en milisegundos. Por defecto `86400000` (24 horas). |
 | `INTERNAL_API_KEY` | Secreto interno. El mismo valor en auth-service, users-service y account-service. Auth lo exige para verificar credenciales. Users y account lo usan para consultar la blacklist de tokens en auth. |
+| `FRONTEND_URL` | Origen del front para el enlace de reseteo. Si no se define, `http://localhost:3000`. |
+| `MAIL_FROM` | Remitente del correo. Si no se define, `no-reply@digitalmoneyhouse.local`. |
+| `SMTP_HOST` | Host SMTP. Si queda vacío, el código y el enlace se escriben en el log de `users-service` y en los headers `X-Verification-Code` y `X-Password-Reset-Link`. |
+| `SMTP_PORT` | Puerto SMTP. Por defecto `587`. |
+| `SMTP_USERNAME` | Usuario SMTP. Vacío si el servidor no pide autenticación. |
+| `SMTP_PASSWORD` | Clave SMTP. |
 
 Ejemplo en PowerShell, con valores propios:
 
@@ -88,7 +94,7 @@ mvn test
 | `eureka-server` | 8761 | Registro. No se registra a sí mismo. |
 | `api-gateway` | 8080 | Enruta `/users/**` a users, `/auth/**` y `/user/logout` a auth. No publica `/internal/**`. |
 | `users-service` | 8081 | `POST /users/register`, `GET /users/{id}` y `PUT /users/{id}`. Base `digital_wallet_users`. |
-| `auth-service` | 8082 | `POST /auth/login` y `POST /user/logout`. JWT y blacklist en memoria. |
+| `auth-service` | 8082 | `POST /auth/login`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/verify-email` y `POST /user/logout`. JWT y blacklist en memoria. |
 | `account-service` | 8083 | Cuentas, saldo, alias, movimientos y tarjetas. Base `digital_wallet_accounts`. |
 
 Swagger UI, en users, auth y account: `http://localhost:<puerto>/swagger-ui/index.html`.
@@ -97,7 +103,7 @@ El tráfico de la aplicación entra por el gateway (`http://localhost:8080`).
 
 ## Cuentas
 
-Al registrarse, `users-service` pide a `account-service` la cuenta (CVU, alias y saldo inicial). El saldo, los movimientos, el alias y las tarjetas se consultan en `account-service`. La actividad está en `GET /accounts/{id}/activity` y el detalle en `GET /accounts/{id}/activity/transferences/{transferenceId}`. El ingreso desde una tarjeta asociada es `POST /accounts/{id}/transferences` y responde 201. `GET /cards` lista las tarjetas del usuario. El perfil (`GET /users/{id}`) junta los datos personales con el CVU y el alias. El detalle está en [docs/arquitectura.md](docs/arquitectura.md).
+Al registrarse, `users-service` pide a `account-service` la cuenta (CVU, alias y saldo inicial) y envía un código de 6 dígitos. El login responde 403 hasta `POST /auth/verify-email`. `POST /auth/forgot-password` manda el enlace `${FRONTEND_URL}/reset-password?token=...` y `POST /auth/reset-password` guarda la nueva contraseña con BCrypt. El saldo, los movimientos, el alias y las tarjetas se consultan en `account-service`. La actividad está en `GET /accounts/{id}/activity` y el detalle en `GET /accounts/{id}/activity/transferences/{transferenceId}`. El mismo listado, y `GET /accounts/{id}/transactions`, aceptan `period` (`today`, `yesterday`, `last_week`, `last_15_days`, `last_month`, `last_3_months`) o `from`/`to` (`yyyy-MM-dd`), `type` (`INGRESO` o `EGRESO`) y monto (`amountRange` en `0_1000`, `1000_5000`, `5000_20000`, `20000_100000`, `over_100000`, o `minAmount`/`maxAmount`). Un filtro mal formado responde 400. El ingreso desde una tarjeta asociada sigue siendo `POST /accounts/{id}/transferences` y responde 201. `GET /cards` lista las tarjetas del usuario. El perfil (`GET /users/{id}`) junta los datos personales con el CVU y el alias. El detalle está en [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Documentación
 

@@ -22,7 +22,12 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/auth/login", "/user/logout").permitAll()
+                        .requestMatchers(HttpMethod.POST,
+                                "/auth/login",
+                                "/auth/forgot-password",
+                                "/auth/reset-password",
+                                "/auth/verify-email",
+                                "/user/logout").permitAll()
                         .requestMatchers("/internal/**").permitAll()
                         .requestMatchers(
                                 AntPathRequestMatcher.antMatcher("/swagger-ui.html"),

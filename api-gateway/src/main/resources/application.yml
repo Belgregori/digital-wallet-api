@@ -1,4 +1,4 @@
-# /users/register, /auth/login y /user/logout son públicos.
+# Públicos: /users/register, /auth/login, /auth/forgot-password, /auth/reset-password, /auth/verify-email y /user/logout.
 # /internal/** no se enruta. El resto de /accounts y /users exige un JWT vigente.
 server:
   port: 8080

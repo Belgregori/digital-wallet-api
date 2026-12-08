@@ -1,7 +1,9 @@
 package com.digitalmoneyhouse.auth.controller;
 
 import com.digitalmoneyhouse.auth.dto.LoginResponse;
+import com.digitalmoneyhouse.auth.exception.ForbiddenException;
 import com.digitalmoneyhouse.auth.exception.GlobalExceptionHandler;
+import com.digitalmoneyhouse.auth.exception.ResourceNotFoundException;
 import com.digitalmoneyhouse.auth.exception.UnauthorizedException;
 import com.digitalmoneyhouse.auth.exception.ValidationException;
 import com.digitalmoneyhouse.auth.service.AuthService;
@@ -109,5 +111,56 @@ class AuthControllerTest {
         mockMvc.perform(post("/user/logout"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void loginReturns403WhenTheEmailIsNotVerified() throws Exception {
+        when(authService.login(any())).thenThrow(
+                new ForbiddenException("Tenés que verificar tu correo antes de iniciar sesión"));
+
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"ana@example.com","password":"secreta12"}
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Tenés que verificar tu correo antes de iniciar sesión"));
+    }
+
+    @Test
+    void forgotPasswordReturns404WhenTheEmailDoesNotExist() throws Exception {
+        doThrow(new ResourceNotFoundException("El email no está registrado")).when(authService).forgotPassword(any());
+
+        mockMvc.perform(post("/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"ana@example.com"}
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("El email no está registrado"));
+    }
+
+    @Test
+    void resetPasswordReturns400WhenTheTokenIsInvalid() throws Exception {
+        doThrow(new ValidationException("El token no es válido o está vencido")).when(authService).resetPassword(any());
+
+        mockMvc.perform(post("/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"vencido","newPassword":"nuevaClave1","confirmPassword":"nuevaClave1"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("El token no es válido o está vencido"));
+    }
+
+    @Test
+    void verifyEmailReturns200() throws Exception {
+        mockMvc.perform(post("/auth/verify-email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"ana@example.com","code":"123456"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Correo verificado"));
     }
 }

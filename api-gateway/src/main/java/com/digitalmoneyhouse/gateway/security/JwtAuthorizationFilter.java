@@ -77,7 +77,12 @@ public class JwtAuthorizationFilter implements GlobalFilter, Ordered {
     private boolean isPublic(ServerHttpRequest request) {
         String path = request.getURI().getPath();
         HttpMethod method = request.getMethod();
-        if (HttpMethod.POST.equals(method) && ("/users/register".equals(path) || "/auth/login".equals(path) || "/user/logout".equals(path))) {
+        if (HttpMethod.POST.equals(method) && ("/users/register".equals(path)
+                || "/auth/login".equals(path)
+                || "/auth/forgot-password".equals(path)
+                || "/auth/reset-password".equals(path)
+                || "/auth/verify-email".equals(path)
+                || "/user/logout".equals(path))) {
             return true;
         }
         return path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs") || path.startsWith("/webjars/");

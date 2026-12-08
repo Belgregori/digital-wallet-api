@@ -10,6 +10,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -38,4 +40,16 @@ public class User {
 
     @Column(nullable = false)
     private String phoneNumber;
+
+    private Boolean emailVerified;
+
+    @Column(length = 6)
+    private String verificationCode;
+
+    private Instant verificationExpiresAt;
+
+    @Column(unique = true, length = 36)
+    private String passwordResetToken;
+
+    private Instant passwordResetExpiresAt;
 }

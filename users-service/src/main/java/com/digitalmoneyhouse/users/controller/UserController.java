@@ -6,6 +6,7 @@ import com.digitalmoneyhouse.users.dto.UserResponse;
 import com.digitalmoneyhouse.users.dto.UserUpdateRequest;
 import com.digitalmoneyhouse.users.security.CurrentUser;
 import com.digitalmoneyhouse.users.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,7 @@ public class UserController {
     private final UserService userService;
     private final CurrentUser currentUser;
 
+    @Operation(summary = "Registra al usuario, crea la cuenta y envía un código de 6 dígitos para verificar el correo.")
     @PostMapping("/register")
     public ResponseEntity<UserResponse> register(@Valid @RequestBody UserRegisterRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(userService.register(request));

@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 
@@ -30,16 +31,19 @@ public class AccountService {
     private final TransactionRepository transactionRepository;
     private final CardRepository cardRepository;
     private final AccountIdentifierGenerator identifierGenerator;
+    private final Clock clock;
 
     public AccountService(
             AccountRepository accountRepository,
             TransactionRepository transactionRepository,
             CardRepository cardRepository,
-            AccountIdentifierGenerator identifierGenerator) {
+            AccountIdentifierGenerator identifierGenerator,
+            Clock clock) {
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
         this.cardRepository = cardRepository;
         this.identifierGenerator = identifierGenerator;
+        this.clock = clock;
     }
 
     @Transactional
@@ -66,12 +70,19 @@ public class AccountService {
 
     @Transactional(readOnly = true)
     public List<TransactionResponse> listTransactions(Long id, String email, Integer limit) {
+        return listTransactions(id, email, limit, ActivityFilter.none());
+    }
+
+    @Transactional(readOnly = true)
+    public List<TransactionResponse> listTransactions(Long id, String email, Integer limit, ActivityFilter filter) {
         if (limit != null && limit < 1) {
             throw new ValidationException("El límite debe ser mayor a cero");
         }
+        var criteria = ActivityCriteria.of(filter, clock);
         Account account = ownedAccount(id, email);
         List<TransactionResponse> transactions = transactionRepository.findByAccountIdOrderByCreatedAtDesc(account.getId())
                 .stream()
+                .filter(criteria)
                 .map(TransactionResponse::from)
                 .toList();
         if (limit == null || limit >= transactions.size()) {
@@ -82,9 +93,16 @@ public class AccountService {
 
     @Transactional(readOnly = true)
     public List<ActivityResponse> listActivity(Long id, String email) {
+        return listActivity(id, email, ActivityFilter.none());
+    }
+
+    @Transactional(readOnly = true)
+    public List<ActivityResponse> listActivity(Long id, String email, ActivityFilter filter) {
+        var criteria = ActivityCriteria.of(filter, clock);
         Account account = ownedAccount(id, email);
         return transactionRepository.findByAccountIdOrderByCreatedAtDesc(account.getId())
                 .stream()
+                .filter(criteria)
                 .map(ActivityResponse::from)
                 .toList();
     }

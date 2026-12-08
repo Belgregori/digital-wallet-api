@@ -12,14 +12,16 @@ import com.digitalmoneyhouse.account.exception.ValidationException;
 import com.digitalmoneyhouse.account.repository.AccountRepository;
 import com.digitalmoneyhouse.account.repository.CardRepository;
 import com.digitalmoneyhouse.account.repository.TransactionRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -44,8 +46,17 @@ class AccountServiceTest {
     @Mock
     private AccountIdentifierGenerator identifierGenerator;
 
-    @InjectMocks
     private AccountService accountService;
+
+    @BeforeEach
+    void setUp() {
+        accountService = new AccountService(
+                accountRepository,
+                transactionRepository,
+                cardRepository,
+                identifierGenerator,
+                Clock.fixed(Instant.parse("2026-12-08T18:00:00Z"), ZoneId.of("America/Argentina/Buenos_Aires")));
+    }
 
     @Test
     void openAccountStoresZeroBalanceAndGeneratedIdentifiers() {
@@ -109,6 +120,37 @@ class AccountServiceTest {
 
         assertEquals(List.of(3L, 1L), activity.stream().map(item -> item.id()).toList());
         assertEquals("mas nueva", activity.get(0).description());
+    }
+
+    @Test
+    void listActivityFiltersByTypePeriodAndAmount() {
+        when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
+        Transaction income = transaction(3L, "hoy");
+        income.setType("INGRESO");
+        income.setAmount(new BigDecimal("800.00"));
+        income.setCreatedAt(Instant.parse("2026-12-08T15:00:00Z"));
+        Transaction expense = transaction(2L, "egreso");
+        expense.setType("EGRESO");
+        expense.setAmount(new BigDecimal("800.00"));
+        expense.setCreatedAt(Instant.parse("2026-12-08T15:00:00Z"));
+        Transaction oldIncome = transaction(1L, "viejo");
+        oldIncome.setType("INGRESO");
+        oldIncome.setAmount(new BigDecimal("800.00"));
+        oldIncome.setCreatedAt(Instant.parse("2026-12-01T15:00:00Z"));
+        when(transactionRepository.findByAccountIdOrderByCreatedAtDesc(8L)).thenReturn(List.of(income, expense, oldIncome));
+
+        var activity = accountService.listActivity(8L, "ana@example.com",
+                new ActivityFilter("today", null, null, "INGRESO", "0_1000", null, null));
+
+        assertEquals(List.of(3L), activity.stream().map(item -> item.id()).toList());
+    }
+
+    @Test
+    void listActivityRejectsAnUnknownPeriod() {
+        ValidationException exception = assertThrows(ValidationException.class, () -> accountService.listActivity(
+                8L, "ana@example.com", new ActivityFilter("semana", null, null, null, null, null, null)));
+
+        assertEquals("El período no es válido", exception.getMessage());
     }
 
     @Test

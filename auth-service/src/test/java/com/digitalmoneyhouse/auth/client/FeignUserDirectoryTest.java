@@ -1,6 +1,7 @@
 package com.digitalmoneyhouse.auth.client;
 
 import com.digitalmoneyhouse.auth.dto.CredentialVerificationRequest;
+import com.digitalmoneyhouse.auth.exception.ForbiddenException;
 import com.digitalmoneyhouse.auth.exception.UnauthorizedException;
 import feign.FeignException;
 import feign.Request;
@@ -39,6 +40,18 @@ class FeignUserDirectoryTest {
         assertEquals("Email o contraseña incorrectos", exception.getMessage());
     }
 
+    @Test
+    void mapsFeignForbiddenToTheVerificationMessage() {
+        when(userClient.verify(new CredentialVerificationRequest("ana@example.com", "secreta12")))
+                .thenThrow(forbidden());
+
+        ForbiddenException exception = assertThrows(
+                ForbiddenException.class,
+                () -> userDirectory.authenticate("ana@example.com", "secreta12"));
+
+        assertEquals("Tenés que verificar tu correo antes de iniciar sesión", exception.getMessage());
+    }
+
     private FeignException unauthorized() {
         Request request = Request.create(
                 Request.HttpMethod.POST,
@@ -52,6 +65,23 @@ class FeignUserDirectoryTest {
                 .request(request)
                 .headers(Map.of())
                 .body(new byte[0])
+                .build();
+        return FeignException.errorStatus("UserClient#verify", response);
+    }
+
+    private FeignException forbidden() {
+        Request request = Request.create(
+                Request.HttpMethod.POST,
+                "/internal/credentials/verify",
+                Map.of(),
+                null,
+                new RequestTemplate());
+        Response response = Response.builder()
+                .status(403)
+                .reason("Forbidden")
+                .request(request)
+                .headers(Map.of())
+                .body("{\"message\":\"Tenés que verificar tu correo antes de iniciar sesión\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8))
                 .build();
         return FeignException.errorStatus("UserClient#verify", response);
     }

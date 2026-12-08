@@ -7,24 +7,33 @@ import com.digitalmoneyhouse.users.dto.UserUpdateRequest;
 import com.digitalmoneyhouse.users.exception.ForbiddenException;
 import com.digitalmoneyhouse.users.dto.UserResponse;
 import com.digitalmoneyhouse.users.entity.User;
+import com.digitalmoneyhouse.users.exception.ResourceNotFoundException;
 import com.digitalmoneyhouse.users.exception.UnauthorizedException;
 import com.digitalmoneyhouse.users.exception.ValidationException;
+import com.digitalmoneyhouse.users.mail.MailNotice;
 import com.digitalmoneyhouse.users.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -37,12 +46,17 @@ class UserServiceTest {
     @Mock
     private AccountProvisioning accountProvisioning;
 
+    @Mock
+    private MailNotice mailNotice;
+
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final Clock clock = Clock.fixed(Instant.parse("2026-12-08T15:00:00Z"), ZoneOffset.UTC);
     private UserService userService;
 
     @BeforeEach
     void setUp() {
-        userService = new UserService(userRepository, accountProvisioning, passwordEncoder);
+        userService = new UserService(
+                userRepository, accountProvisioning, passwordEncoder, mailNotice, clock, "http://localhost:3000");
     }
 
     @Test
@@ -69,6 +83,9 @@ class UserServiceTest {
         verify(userRepository).save(captor.capture());
         assertTrue(captor.getValue().getPassword().startsWith("$2a$"));
         assertFalse(captor.getValue().getPassword().contains("secreta12"));
+        assertEquals(Boolean.FALSE, captor.getValue().getEmailVerified());
+        assertTrue(captor.getValue().getVerificationCode().matches("\\d{6}"));
+        verify(mailNotice).sendVerificationCode(eq("ana@example.com"), eq(captor.getValue().getVerificationCode()));
     }
 
     @Test
@@ -132,6 +149,71 @@ class UserServiceTest {
 
         assertEquals("Email o contraseña incorrectos", wrongPassword.getMessage());
         assertEquals(wrongPassword.getMessage(), unknownUser.getMessage());
+    }
+
+    @Test
+    void verifyCredentialsBlocksAnUnverifiedEmail() {
+        User user = new User();
+        user.setEmail("ana@example.com");
+        user.setPassword(passwordEncoder.encode("secreta12"));
+        user.setEmailVerified(false);
+        when(userRepository.findByEmailIgnoreCase("ana@example.com")).thenReturn(Optional.of(user));
+
+        ForbiddenException exception = assertThrows(
+                ForbiddenException.class,
+                () -> userService.verifyCredentials("ana@example.com", "secreta12"));
+
+        assertEquals("Tenés que verificar tu correo antes de iniciar sesión", exception.getMessage());
+    }
+
+    @Test
+    void verifyEmailMarksTheAccountAndRejectsAWrongCode() {
+        User user = registeredUser();
+        when(userRepository.findByEmailIgnoreCase("ana@example.com")).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        userService.verifyEmail("ana@example.com", "123456");
+
+        assertEquals(Boolean.TRUE, user.getEmailVerified());
+        assertNull(user.getVerificationCode());
+        assertThrows(ValidationException.class, () -> userService.verifyEmail("ana@example.com", "000000"));
+    }
+
+    @Test
+    void resetPasswordStoresBcryptAndInvalidatesTheToken() {
+        User user = registeredUser();
+        user.setPasswordResetToken("token-1");
+        user.setPasswordResetExpiresAt(clock.instant().plusSeconds(60));
+        when(userRepository.findByPasswordResetToken("token-1")).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        userService.resetPassword("token-1", "nuevaClave1", "nuevaClave1");
+
+        assertTrue(passwordEncoder.matches("nuevaClave1", user.getPassword()));
+        assertNull(user.getPasswordResetToken());
+        assertThrows(ValidationException.class, () -> userService.resetPassword("token-1", "nuevaClave1", "otraClave1"));
+    }
+
+    @Test
+    void forgotPasswordSendsTheFrontendLinkAndUnknownEmailIs404() {
+        User user = registeredUser();
+        when(userRepository.findByEmailIgnoreCase("ana@example.com")).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        userService.requestPasswordReset("ana@example.com");
+
+        ArgumentCaptor<String> link = ArgumentCaptor.forClass(String.class);
+        verify(mailNotice).sendPasswordReset(eq("ana@example.com"), link.capture());
+        assertTrue(link.getValue().startsWith("http://localhost:3000/reset-password?token="));
+        assertThrows(ResourceNotFoundException.class, () -> userService.requestPasswordReset("otro@example.com"));
+    }
+
+    private User registeredUser() {
+        User user = savedUser();
+        user.setEmailVerified(false);
+        user.setVerificationCode("123456");
+        user.setVerificationExpiresAt(clock.instant().plusSeconds(60));
+        return user;
     }
 
     private User savedUser() {

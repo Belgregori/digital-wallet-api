@@ -10,6 +10,7 @@ import com.digitalmoneyhouse.account.security.CurrentUser;
 import com.digitalmoneyhouse.account.security.JwtTokenService;
 import com.digitalmoneyhouse.account.security.TokenRevocationChecker;
 import com.digitalmoneyhouse.account.service.AccountService;
+import com.digitalmoneyhouse.account.service.ActivityFilter;
 import com.digitalmoneyhouse.account.service.CardService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -73,7 +76,7 @@ class AccountControllerTest {
     @Test
     void returnsTransactionsFromNewestToOldest() throws Exception {
         when(currentUser.email()).thenReturn("ana@example.com");
-        when(accountService.listTransactions(8L, "ana@example.com", 5)).thenReturn(List.of(
+        when(accountService.listTransactions(eq(8L), eq("ana@example.com"), eq(5), any(ActivityFilter.class))).thenReturn(List.of(
                 new TransactionResponse(3L, 8L, new BigDecimal("20.00"), Instant.parse("2026-11-19T15:00:00Z"), "nueva"),
                 new TransactionResponse(1L, 8L, new BigDecimal("10.00"), Instant.parse("2026-11-19T10:00:00Z"), "vieja")));
 
@@ -86,7 +89,7 @@ class AccountControllerTest {
     @Test
     void returnsActivityFromNewestToOldest() throws Exception {
         when(currentUser.email()).thenReturn("ana@example.com");
-        when(accountService.listActivity(8L, "ana@example.com")).thenReturn(List.of(
+        when(accountService.listActivity(eq(8L), eq("ana@example.com"), any(ActivityFilter.class))).thenReturn(List.of(
                 new ActivityResponse(3L, 8L, new BigDecimal("20.00"), Instant.parse("2026-11-19T15:00:00Z"), "nueva", "MOVIMIENTO", null),
                 new ActivityResponse(1L, 8L, new BigDecimal("10.00"), Instant.parse("2026-11-19T10:00:00Z"), "vieja", "MOVIMIENTO", null)));
 

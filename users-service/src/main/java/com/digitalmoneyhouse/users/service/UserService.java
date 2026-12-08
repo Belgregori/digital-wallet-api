@@ -11,11 +11,19 @@ import com.digitalmoneyhouse.users.exception.ForbiddenException;
 import com.digitalmoneyhouse.users.exception.ResourceNotFoundException;
 import com.digitalmoneyhouse.users.exception.UnauthorizedException;
 import com.digitalmoneyhouse.users.exception.ValidationException;
+import com.digitalmoneyhouse.users.mail.MailNotice;
 import com.digitalmoneyhouse.users.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -23,20 +31,35 @@ import java.util.regex.Pattern;
 public class UserService {
 
     private static final String INVALID_CREDENTIALS = "Email o contraseña incorrectos";
+    private static final String UNVERIFIED_EMAIL = "Tenés que verificar tu correo antes de iniciar sesión";
+    private static final String INVALID_CODE = "El código es incorrecto o está vencido";
+    private static final String INVALID_TOKEN = "El token no es válido o está vencido";
     private static final Pattern EMAIL = Pattern.compile("^[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}$");
+    private static final Duration CODE_TTL = Duration.ofMinutes(15);
+    private static final Duration RESET_TTL = Duration.ofMinutes(30);
 
     private final UserRepository userRepository;
     private final AccountProvisioning accountProvisioning;
     private final PasswordEncoder passwordEncoder;
+    private final MailNotice mailNotice;
+    private final Clock clock;
+    private final String frontendUrl;
     private final String dummyHash;
+    private final SecureRandom random = new SecureRandom();
 
     public UserService(
             UserRepository userRepository,
             AccountProvisioning accountProvisioning,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            MailNotice mailNotice,
+            Clock clock,
+            @Value("${app.frontend-url}") String frontendUrl) {
         this.userRepository = userRepository;
         this.accountProvisioning = accountProvisioning;
         this.passwordEncoder = passwordEncoder;
+        this.mailNotice = mailNotice;
+        this.clock = clock;
+        this.frontendUrl = frontendUrl.endsWith("/") ? frontendUrl.substring(0, frontendUrl.length() - 1) : frontendUrl;
         this.dummyHash = passwordEncoder.encode("dummy-password");
     }
 
@@ -59,9 +82,70 @@ public class UserService {
         user.setEmail(email);
         user.setPhoneNumber(request.phoneNumber().trim());
         user.setPassword(passwordEncoder.encode(request.password()));
+        String code = verificationCode();
+        user.setEmailVerified(false);
+        user.setVerificationCode(code);
+        user.setVerificationExpiresAt(clock.instant().plus(CODE_TTL));
         User saved = userRepository.save(user);
+        mailNotice.sendVerificationCode(saved.getEmail(), code);
         AccountResponse account = accountProvisioning.openAccount(saved.getId(), saved.getEmail());
         return UserResponse.of(saved, account);
+    }
+
+    @Transactional
+    public void verifyEmail(String email, String code) {
+        String normalized = normalizeEmail(email);
+        String submitted = code == null ? "" : code.trim();
+        User user = userRepository.findByEmailIgnoreCase(normalized).orElse(null);
+        Instant now = clock.instant();
+        if (user == null
+                || user.getVerificationCode() == null
+                || user.getVerificationExpiresAt() == null
+                || now.isAfter(user.getVerificationExpiresAt())
+                || !user.getVerificationCode().equals(submitted)) {
+            throw new ValidationException(INVALID_CODE);
+        }
+        user.setEmailVerified(true);
+        user.setVerificationCode(null);
+        user.setVerificationExpiresAt(null);
+        userRepository.save(user);
+    }
+
+    @Transactional
+    public void requestPasswordReset(String email) {
+        String normalized = normalizeEmail(email);
+        User user = userRepository.findByEmailIgnoreCase(normalized)
+                .orElseThrow(() -> new ResourceNotFoundException("El email no está registrado"));
+        String token = java.util.UUID.randomUUID().toString();
+        user.setPasswordResetToken(token);
+        user.setPasswordResetExpiresAt(clock.instant().plus(RESET_TTL));
+        userRepository.save(user);
+        String link = frontendUrl + "/reset-password?token=" + URLEncoder.encode(token, StandardCharsets.UTF_8);
+        mailNotice.sendPasswordReset(user.getEmail(), link);
+    }
+
+    @Transactional
+    public void resetPassword(String token, String newPassword, String confirmPassword) {
+        if (token == null || token.isBlank()) {
+            throw new ValidationException("El token es obligatorio");
+        }
+        if (newPassword == null || confirmPassword == null) {
+            throw new ValidationException("La contraseña es obligatoria");
+        }
+        if (!newPassword.equals(confirmPassword)) {
+            throw new ValidationException("Las contraseñas no coinciden");
+        }
+        if (newPassword.length() < 8 || newPassword.length() > 72) {
+            throw new ValidationException("La contraseña debe tener entre 8 y 72 caracteres");
+        }
+        User user = userRepository.findByPasswordResetToken(token.trim())
+                .filter(found -> found.getPasswordResetExpiresAt() != null
+                        && !clock.instant().isAfter(found.getPasswordResetExpiresAt()))
+                .orElseThrow(() -> new ValidationException(INVALID_TOKEN));
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setPasswordResetToken(null);
+        user.setPasswordResetExpiresAt(null);
+        userRepository.save(user);
     }
 
     @Transactional(readOnly = true)
@@ -127,7 +211,22 @@ public class UserService {
         if (user.isEmpty() || !matches) {
             throw new UnauthorizedException(INVALID_CREDENTIALS);
         }
+        if (Boolean.FALSE.equals(user.get().getEmailVerified())) {
+            throw new ForbiddenException(UNVERIFIED_EMAIL);
+        }
         return user.get().getEmail();
+    }
+
+    private String normalizeEmail(String email) {
+        String normalized = email == null ? "" : email.trim().toLowerCase();
+        if (!EMAIL.matcher(normalized).matches()) {
+            throw new ValidationException("El email no es válido");
+        }
+        return normalized;
+    }
+
+    private String verificationCode() {
+        return String.format("%06d", random.nextInt(1_000_000));
     }
 
     private String requiredText(String value, String message) {

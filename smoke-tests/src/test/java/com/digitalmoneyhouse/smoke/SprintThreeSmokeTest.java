@@ -34,7 +34,7 @@ class SprintThreeSmokeTest {
     @Order(1)
     void registerAndLogin() {
         String dni = String.format("%08d", Math.floorMod(System.nanoTime(), 100_000_000L));
-        accountId = given()
+        var registered = given()
                 .contentType(ContentType.JSON)
                 .body("""
                         {
@@ -51,7 +51,9 @@ class SprintThreeSmokeTest {
                 .then()
                 .statusCode(201)
                 .extract()
-                .path("account.id");
+                .response();
+        accountId = registered.path("account.id");
+        EmailVerification.confirm(email, registered);
 
         token = given()
                 .contentType(ContentType.JSON)

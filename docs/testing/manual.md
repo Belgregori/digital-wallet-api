@@ -190,3 +190,36 @@ El token sale de SMK-02. Los id salen de la respuesta del registro: `id` del usu
 1. `GET /accounts/{accountId}/activity/transferences/999999` con un token vigente.
 2. Esperado: 404 "La transferencia no existe".
 3. `GET /accounts/abc/activity` responde 400. Sin token, la actividad responde 403.
+
+### SMK-12 Verificación de correo
+
+1. `POST /users/register`.
+2. Sin verificar, `POST /auth/login`.
+3. `POST /auth/verify-email` con el email y el código de 6 dígitos.
+4. Esperado: el login previo responde 403 "Tenés que verificar tu correo antes de iniciar sesión". La verificación responde 200 y el login siguiente responde 200.
+
+### SMK-13 Recuperación de contraseña
+
+1. `POST /auth/forgot-password` con el email registrado.
+2. `POST /auth/reset-password` con el token, `newPassword` y el mismo `confirmPassword`.
+3. Esperado: 200 en los dos. El login con la contraseña nueva responde 200.
+
+### SMK-14 Filtros de actividad
+
+1. `GET /accounts/{accountId}/activity?period=today&type=INGRESO&amountRange=0_1000`.
+2. El mismo filtro en `GET /accounts/{accountId}/transactions`.
+3. Esperado: 200 y solo movimientos de hoy, de tipo ingreso, entre $0 y $1000 inclusive.
+
+### REG-21 Código o token inválido
+
+1. `POST /auth/verify-email` con un código distinto.
+2. `POST /auth/reset-password` con `newPassword` y `confirmPassword` distintos, y otra vez con un token vencido.
+3. `POST /auth/forgot-password` con un email que no existe.
+4. Esperado: 400 "El código es incorrecto o está vencido", 400 "Las contraseñas no coinciden" o "El token no es válido o está vencido", y 404 "El email no está registrado".
+
+### REG-22 Filtro mal formado
+
+1. `GET /accounts/{accountId}/activity?period=semana`.
+2. `GET /accounts/{accountId}/transactions?amountRange=1_2`.
+3. `GET /accounts/{accountId}/activity?from=2026-12-08&period=today`.
+4. Esperado: 400 en los tres.

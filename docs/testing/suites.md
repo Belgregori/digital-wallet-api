@@ -4,7 +4,7 @@ Clasificación de los casos de [manual.md](manual.md). Cada caso manual tiene fe
 
 ## Resultado de los casos manuales
 
-Misma lista que [manual.md](manual.md): SMK-01 a SMK-11 y REG-01 a REG-20. Fecha, resultado y evidencia van en cada fila. El detalle de status y cuerpo está en [planilla-pasada-2026-12-01.log](planilla-pasada-2026-12-01.log).
+Misma lista que [manual.md](manual.md): SMK-01 a SMK-14 y REG-01 a REG-22. Fecha, resultado y evidencia van en cada fila. El detalle de status y cuerpo está en [planilla-pasada-2026-12-01.log](planilla-pasada-2026-12-01.log).
 
 | Id | Suite | Caso | Fecha | Resultado | Evidencia |
 |---|---|---|---|---|---|
@@ -39,6 +39,11 @@ Misma lista que [manual.md](manual.md): SMK-01 a SMK-11 y REG-01 a REG-20. Fecha
 | SMK-11 | Smoke | Ingreso desde una tarjeta asociada | 2026-12-01 | Aprobado | `SprintThreeSmokeTest.depositFromTheCard` y `balanceIncludesTheDeposit`. El saldo sumó el monto |
 | REG-19 | Regresión | Ingreso con monto inválido o tarjeta no asociada | 2026-12-01 | Aprobado | EXP-04-02, EXP-04-03 y EXP-04-04: 400 y el saldo no se mueve |
 | REG-20 | Regresión | Transferencia inexistente, id inválido o sin token | 2026-12-01 | Aprobado | `SprintThreeSmokeTest`: 404, 400 y 403 |
+| SMK-12 | Smoke | Verificación de correo antes del primer login | 2026-12-08 | Aprobado | `UserServiceTest.verifyCredentialsBlocksAnUnverifiedEmail` y `verifyEmailMarksTheAccountAndRejectsAWrongCode`. `AuthControllerTest.loginReturns403WhenTheEmailIsNotVerified` |
+| SMK-13 | Smoke | Recuperación y restablecimiento de contraseña | 2026-12-08 | Aprobado | `UserServiceTest.forgotPasswordSendsTheFrontendLinkAndUnknownEmailIs404` y `resetPasswordStoresBcryptAndInvalidatesTheToken` |
+| SMK-14 | Smoke | Filtros de actividad por período, tipo y monto | 2026-12-08 | Aprobado | `AccountServiceTest.listActivityFiltersByTypePeriodAndAmount` y `ActivityCriteriaTest.amountBracketsDoNotOverlap` |
+| REG-21 | Regresión | Código, token o email de recuperación inválidos | 2026-12-08 | Aprobado | `AuthControllerTest.forgotPasswordReturns404WhenTheEmailDoesNotExist` y `resetPasswordReturns400WhenTheTokenIsInvalid` |
+| REG-22 | Regresión | Filtro de actividad mal formado | 2026-12-08 | Aprobado | `AccountServiceTest.listActivityRejectsAnUnknownPeriod` y `ActivityCriteriaTest.rejectsPeriodTogetherWithDatesAndAnUnknownRange` |
 
 ## Evidencia automática
 

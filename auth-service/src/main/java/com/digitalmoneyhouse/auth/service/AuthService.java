@@ -1,8 +1,11 @@
 package com.digitalmoneyhouse.auth.service;
 
 import com.digitalmoneyhouse.auth.client.UserDirectory;
+import com.digitalmoneyhouse.auth.dto.ForgotPasswordRequest;
 import com.digitalmoneyhouse.auth.dto.LoginRequest;
 import com.digitalmoneyhouse.auth.dto.LoginResponse;
+import com.digitalmoneyhouse.auth.dto.ResetPasswordRequest;
+import com.digitalmoneyhouse.auth.dto.VerifyEmailRequest;
 import com.digitalmoneyhouse.auth.exception.UnauthorizedException;
 import com.digitalmoneyhouse.auth.exception.ValidationException;
 import org.springframework.stereotype.Service;
@@ -40,6 +43,29 @@ public class AuthService {
 
         String verifiedEmail = userDirectory.authenticate(email, request.password());
         return new LoginResponse(jwtService.generateToken(verifiedEmail));
+    }
+
+    public void forgotPassword(ForgotPasswordRequest request) {
+        userDirectory.requestPasswordReset(normalizedEmail(request.email()));
+    }
+
+    public void resetPassword(ResetPasswordRequest request) {
+        userDirectory.resetPassword(request.token(), request.newPassword(), request.confirmPassword());
+    }
+
+    public void verifyEmail(VerifyEmailRequest request) {
+        userDirectory.verifyEmail(normalizedEmail(request.email()), request.code());
+    }
+
+    private String normalizedEmail(String email) {
+        if (email == null || email.isBlank()) {
+            throw new ValidationException("El email es obligatorio");
+        }
+        String normalized = email.trim().toLowerCase();
+        if (!EMAIL.matcher(normalized).matches()) {
+            throw new ValidationException("El email no es válido");
+        }
+        return normalized;
     }
 
     public void logout(String authorizationHeader) {
