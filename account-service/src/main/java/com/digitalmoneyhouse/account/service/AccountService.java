@@ -3,14 +3,21 @@ package com.digitalmoneyhouse.account.service;
 import com.digitalmoneyhouse.account.dto.AccountDetailsResponse;
 import com.digitalmoneyhouse.account.dto.ActivityResponse;
 import com.digitalmoneyhouse.account.dto.DepositRequest;
+import com.digitalmoneyhouse.account.dto.RecipientResponse;
 import com.digitalmoneyhouse.account.dto.TransactionResponse;
+import com.digitalmoneyhouse.account.dto.TransferRequest;
+import com.digitalmoneyhouse.account.dto.TransferResponse;
 import com.digitalmoneyhouse.account.entity.Account;
 import com.digitalmoneyhouse.account.entity.Card;
 import com.digitalmoneyhouse.account.entity.Transaction;
 import com.digitalmoneyhouse.account.exception.ConflictException;
 import com.digitalmoneyhouse.account.exception.ForbiddenException;
+import com.digitalmoneyhouse.account.exception.InsufficientFundsException;
+import com.digitalmoneyhouse.account.exception.InvalidCardException;
 import com.digitalmoneyhouse.account.exception.ResourceNotFoundException;
 import com.digitalmoneyhouse.account.exception.ValidationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.digitalmoneyhouse.account.repository.AccountRepository;
 import com.digitalmoneyhouse.account.repository.CardRepository;
 import com.digitalmoneyhouse.account.repository.TransactionRepository;
@@ -20,12 +27,19 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 @Service
 public class AccountService {
 
+    private static final Logger log = LoggerFactory.getLogger(AccountService.class);
     private static final int MAX_GENERATION_ATTEMPTS = 10;
+    private static final Pattern CVU_OR_CBU = Pattern.compile("\\d{22}");
+    private static final Pattern ALIAS = Pattern.compile("[a-z]+\\.[a-z]+\\.[a-z]+");
 
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
@@ -115,16 +129,22 @@ public class AccountService {
                 .orElseThrow(() -> new ResourceNotFoundException("La transferencia no existe"));
     }
 
+    @Transactional(readOnly = true)
+    public byte[] receipt(Long accountId, Long transferenceId, String email) {
+        return ReceiptPdf.write(getTransference(accountId, transferenceId, email));
+    }
+
     @Transactional
     public ActivityResponse deposit(Long accountId, String email, DepositRequest request) {
         Account account = ownedAccount(accountId, email);
         Card card = cardRepository.findById(request.cardId())
                 .orElseThrow(() -> new ResourceNotFoundException("La tarjeta no existe"));
         if (card.getAccountId() == null || !card.getAccountId().equals(account.getId())) {
-            throw new ValidationException("La tarjeta no está asociada a esta cuenta");
+            throw new InvalidCardException("La tarjeta no está asociada a esta cuenta");
         }
         account.setBalance(account.getBalance().add(request.amount()));
         accountRepository.save(account);
+        log.info("Ingreso cuenta={} monto={} tarjeta={}", account.getId(), request.amount(), card.getId());
 
         Transaction transaction = new Transaction();
         transaction.setAccountId(account.getId());
@@ -137,6 +157,83 @@ public class AccountService {
                 : request.description().trim();
         transaction.setDescription(description);
         return ActivityResponse.from(transactionRepository.save(transaction));
+    }
+
+    @Transactional
+    public TransferResponse transfer(Long accountId, String email, String destination, TransferRequest request) {
+        Account origin = ownedAccount(accountId, email);
+        Account target = destinationAccount(destination);
+        if (origin.getId().equals(target.getId())) {
+            throw new ValidationException("No podés transferirte a tu misma cuenta");
+        }
+        if (origin.getBalance().compareTo(request.amount()) < 0) {
+            throw new InsufficientFundsException("Fondos insuficientes");
+        }
+        origin.setBalance(origin.getBalance().subtract(request.amount()));
+        target.setBalance(target.getBalance().add(request.amount()));
+        accountRepository.save(origin);
+        accountRepository.save(target);
+
+        String outgoingDescription = request.description() == null || request.description().isBlank()
+                ? "Transferencia a " + target.getAlias()
+                : request.description().trim();
+        Transaction incoming = movement(target, origin, target, request.amount(), "ENTRANTE", "Transferencia de " + origin.getAlias());
+        transactionRepository.save(incoming);
+        Transaction outgoing = movement(origin, origin, target, request.amount(), "SALIENTE", outgoingDescription);
+        Transaction saved = transactionRepository.save(outgoing);
+        log.info("Transferencia origen={} destino={} monto={}", origin.getId(), target.getCvu(), request.amount());
+        return TransferResponse.from(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RecipientResponse> recentRecipients(Long accountId, String email) {
+        Account account = ownedAccount(accountId, email);
+        List<RecipientResponse> recipients = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (Transaction transaction : transactionRepository.findByAccountIdAndTypeOrderByCreatedAtDesc(account.getId(), "SALIENTE")) {
+            if (transaction.getDestinationCvu() == null || !seen.add(transaction.getDestinationCvu())) {
+                continue;
+            }
+            recipients.add(new RecipientResponse(
+                    transaction.getHolder(), transaction.getDestinationCvu(), transaction.getDestinationAlias()));
+            if (recipients.size() == 5) {
+                break;
+            }
+        }
+        return recipients;
+    }
+
+    private Account destinationAccount(String destination) {
+        if (destination == null || destination.isBlank()) {
+            throw new ValidationException("El destino es obligatorio");
+        }
+        String value = destination.trim();
+        if (CVU_OR_CBU.matcher(value).matches()) {
+            return accountRepository.findByCvu(value)
+                    .orElseThrow(() -> new ValidationException("La cuenta destino no existe"));
+        }
+        String alias = value.toLowerCase();
+        if (ALIAS.matcher(alias).matches()) {
+            return accountRepository.findByAlias(alias)
+                    .orElseThrow(() -> new ValidationException("La cuenta destino no existe"));
+        }
+        throw new ValidationException("El destino debe ser un CBU, un CVU o un alias");
+    }
+
+    private Transaction movement(
+            Account owner, Account origin, Account target, BigDecimal amount, String type, String description) {
+        Transaction transaction = new Transaction();
+        transaction.setAccountId(owner.getId());
+        transaction.setAmount(amount);
+        transaction.setCreatedAt(clock.instant());
+        transaction.setType(type);
+        transaction.setDescription(description);
+        transaction.setOriginCvu(origin.getCvu());
+        transaction.setOriginAlias(origin.getAlias());
+        transaction.setDestinationCvu(target.getCvu());
+        transaction.setDestinationAlias(target.getAlias());
+        transaction.setHolder(target.getOwnerEmail());
+        return transaction;
     }
 
     @Transactional

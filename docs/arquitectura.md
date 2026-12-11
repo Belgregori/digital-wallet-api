@@ -87,3 +87,11 @@ flowchart TB
 ## JWT en el gateway
 
 El gateway valida el JWT antes de enrutar `/accounts/**`, `/cards/**` y `/users/**`, salvo `POST /users/register`. Login y logout siguen públicos. Un token vencido o ausente responde 403. Cada servicio además comprueba que la cuenta o el usuario pertenezcan al email del token.
+
+## Logs
+
+`auth-service` registra cada acceso de usuario que inicia sesión. `account-service` registra cada ingreso desde tarjeta y cada transferencia, con la cuenta, el destino y el monto. No se escriben contraseñas, CVV ni el secreto del JWT.
+
+## Identidad
+
+Hoy la identidad es JWT, emitido por `auth-service` y validado en el gateway y en cada servicio. Keycloak no está integrado. El punto de reemplazo es el filtro de autorización del gateway y los filtros de cada servicio: ahí se puede validar un token de Keycloak sin cambiar las rutas públicas ni el contrato de los endpoints.

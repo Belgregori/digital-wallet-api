@@ -35,6 +35,21 @@ public class Transaction {
 
     private Long cardId;
 
+    @Column(length = 22)
+    private String originCvu;
+
+    @Column(length = 255)
+    private String originAlias;
+
+    @Column(length = 22)
+    private String destinationCvu;
+
+    @Column(length = 255)
+    private String destinationAlias;
+
+    @Column(length = 100)
+    private String holder;
+
     public Long getId() {
         return id;
     }
@@ -85,5 +100,45 @@ public class Transaction {
 
     public void setCardId(Long cardId) {
         this.cardId = cardId;
+    }
+
+    public String getOriginCvu() {
+        return originCvu;
+    }
+
+    public void setOriginCvu(String originCvu) {
+        this.originCvu = originCvu;
+    }
+
+    public String getOriginAlias() {
+        return originAlias;
+    }
+
+    public void setOriginAlias(String originAlias) {
+        this.originAlias = originAlias;
+    }
+
+    public String getDestinationCvu() {
+        return destinationCvu;
+    }
+
+    public void setDestinationCvu(String destinationCvu) {
+        this.destinationCvu = destinationCvu;
+    }
+
+    public String getDestinationAlias() {
+        return destinationAlias;
+    }
+
+    public void setDestinationAlias(String destinationAlias) {
+        this.destinationAlias = destinationAlias;
+    }
+
+    public String getHolder() {
+        return holder;
+    }
+
+    public void setHolder(String holder) {
+        this.holder = holder;
     }
 }

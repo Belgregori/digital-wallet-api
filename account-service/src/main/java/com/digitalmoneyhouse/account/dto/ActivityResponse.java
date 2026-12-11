@@ -12,8 +12,24 @@ public record ActivityResponse(
         Instant date,
         String description,
         String type,
-        Long cardId
+        Long cardId,
+        String originCvu,
+        String originAlias,
+        String destinationCvu,
+        String destinationAlias,
+        String holder
 ) {
+
+    public ActivityResponse(
+            Long id,
+            Long accountId,
+            BigDecimal amount,
+            Instant date,
+            String description,
+            String type,
+            Long cardId) {
+        this(id, accountId, amount, date, description, type, cardId, null, null, null, null, null);
+    }
 
     public static ActivityResponse from(Transaction transaction) {
         String type = transaction.getType() == null ? "MOVIMIENTO" : transaction.getType();
@@ -24,7 +40,12 @@ public record ActivityResponse(
                 transaction.getCreatedAt(),
                 transaction.getDescription(),
                 type,
-                transaction.getCardId()
+                transaction.getCardId(),
+                transaction.getOriginCvu(),
+                transaction.getOriginAlias(),
+                transaction.getDestinationCvu(),
+                transaction.getDestinationAlias(),
+                transaction.getHolder()
         );
     }
 }

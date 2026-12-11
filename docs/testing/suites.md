@@ -4,7 +4,7 @@ Clasificación de los casos de [manual.md](manual.md). Cada caso manual tiene fe
 
 ## Resultado de los casos manuales
 
-Misma lista que [manual.md](manual.md): SMK-01 a SMK-14 y REG-01 a REG-22. Fecha, resultado y evidencia van en cada fila. El detalle de status y cuerpo está en [planilla-pasada-2026-12-01.log](planilla-pasada-2026-12-01.log).
+Misma lista que [manual.md](manual.md): SMK-01 a SMK-17 y REG-01 a REG-24. Los casos de los sprints 1, 2 y 3 se mantienen con su resultado anterior. Fecha, resultado y evidencia van en cada fila.
 
 | Id | Suite | Caso | Fecha | Resultado | Evidencia |
 |---|---|---|---|---|---|
@@ -44,6 +44,11 @@ Misma lista que [manual.md](manual.md): SMK-01 a SMK-14 y REG-01 a REG-22. Fecha
 | SMK-14 | Smoke | Filtros de actividad por período, tipo y monto | 2026-12-08 | Aprobado | `AccountServiceTest.listActivityFiltersByTypePeriodAndAmount` y `ActivityCriteriaTest.amountBracketsDoNotOverlap` |
 | REG-21 | Regresión | Código, token o email de recuperación inválidos | 2026-12-08 | Aprobado | `AuthControllerTest.forgotPasswordReturns404WhenTheEmailDoesNotExist` y `resetPasswordReturns400WhenTheTokenIsInvalid` |
 | REG-22 | Regresión | Filtro de actividad mal formado | 2026-12-08 | Aprobado | `AccountServiceTest.listActivityRejectsAnUnknownPeriod` y `ActivityCriteriaTest.rejectsPeriodTogetherWithDatesAndAnUnknownRange` |
+| SMK-15 | Smoke | Transferencia a un alias | 2026-12-11 | Aprobado | `SprintFourSmokeTest.transferToAnAliasReturns200`. El ingreso del sprint 3 sigue en 201 |
+| SMK-16 | Smoke | Últimos destinatarios | 2026-12-11 | Aprobado | `SprintFourSmokeTest.lastRecipientsIncludeTheDestination` |
+| REG-23 | Regresión | Destino inexistente | 2026-12-11 | Aprobado | `SprintFourSmokeTest.unknownDestinationIsBadRequest` y `AccountServiceTest.transferRejectsAnUnknownDestination` |
+| REG-24 | Regresión | Fondos insuficientes | 2026-12-11 | Aprobado | `SprintFourSmokeTest.insufficientFundsAreGone`: 410 `Fondos insuficientes` |
+| SMK-17 | Smoke | Comprobante PDF con los datos del detalle | 2026-12-11 | Aprobado | `SprintFourSmokeTest.receiptPdfMatchesTheTransferDetail` y `ReceiptPdfTest.writesAPdfWithTheSameFieldsAsTheDetail` |
 
 ## Evidencia automática
 

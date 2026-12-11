@@ -1,11 +1,13 @@
 package com.digitalmoneyhouse.account.service;
 
 import com.digitalmoneyhouse.account.dto.DepositRequest;
+import com.digitalmoneyhouse.account.dto.TransferRequest;
 import com.digitalmoneyhouse.account.entity.Account;
 import com.digitalmoneyhouse.account.entity.Card;
 import com.digitalmoneyhouse.account.entity.CardType;
 import com.digitalmoneyhouse.account.entity.Transaction;
 import com.digitalmoneyhouse.account.exception.ConflictException;
+import com.digitalmoneyhouse.account.exception.InsufficientFundsException;
 import com.digitalmoneyhouse.account.exception.ForbiddenException;
 import com.digitalmoneyhouse.account.exception.ResourceNotFoundException;
 import com.digitalmoneyhouse.account.exception.ValidationException;
@@ -201,6 +203,66 @@ class AccountServiceTest {
     }
 
     @Test
+    void transferDebitsOriginAndCreditsDestination() {
+        Account origin = account();
+        Account target = otherAccount();
+        when(accountRepository.findById(8L)).thenReturn(Optional.of(origin));
+        when(accountRepository.findByAlias("rio.mar.sol")).thenReturn(Optional.of(target));
+        when(accountRepository.save(any(Account.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(transactionRepository.save(any(Transaction.class))).thenAnswer(invocation -> {
+            Transaction saved = invocation.getArgument(0);
+            if (saved.getId() == null) {
+                setTransactionId(saved, "SALIENTE".equals(saved.getType()) ? 21L : 20L);
+            }
+            return saved;
+        });
+
+        var response = accountService.transfer(8L, "ana@example.com", "RIO.MAR.SOL",
+                new TransferRequest(new BigDecimal("50.00"), "Alquiler"));
+
+        assertEquals(new BigDecimal("100.50"), origin.getBalance());
+        assertEquals(new BigDecimal("50.00"), target.getBalance());
+        assertEquals("SALIENTE", response.type());
+        assertEquals("otro@example.com", response.holder());
+        assertEquals("Alquiler", response.description());
+    }
+
+    @Test
+    void transferRejectsAnUnknownDestination() {
+        when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
+        when(accountRepository.findByCvu("1234567890123456789011")).thenReturn(Optional.empty());
+
+        ValidationException exception = assertThrows(ValidationException.class, () -> accountService.transfer(
+                8L, "ana@example.com", "1234567890123456789011", new TransferRequest(new BigDecimal("10.00"), null)));
+
+        assertEquals("La cuenta destino no existe", exception.getMessage());
+    }
+
+    @Test
+    void transferRejectsInsufficientFunds() {
+        when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
+        when(accountRepository.findByAlias("rio.mar.sol")).thenReturn(Optional.of(otherAccount()));
+
+        assertThrows(InsufficientFundsException.class, () -> accountService.transfer(
+                8L, "ana@example.com", "rio.mar.sol", new TransferRequest(new BigDecimal("200.00"), null)));
+    }
+
+    @Test
+    void recentRecipientsKeepsFiveDistinctDestinations() {
+        when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
+        Transaction repeated = outgoing(1L, "1111111111111111111111");
+        Transaction secondCopy = outgoing(2L, "1111111111111111111111");
+        Transaction other = outgoing(3L, "2222222222222222222222");
+        when(transactionRepository.findByAccountIdAndTypeOrderByCreatedAtDesc(8L, "SALIENTE"))
+                .thenReturn(List.of(repeated, secondCopy, other));
+
+        var recipients = accountService.recentRecipients(8L, "ana@example.com");
+
+        assertEquals(List.of("1111111111111111111111", "2222222222222222222222"),
+                recipients.stream().map(item -> item.cvu()).toList());
+    }
+
+    @Test
     void depositRejectsACardFromAnotherAccount() {
         when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
         Card card = new Card();
@@ -232,6 +294,35 @@ class AccountServiceTest {
         String cvu = generator.generateCvu();
         assertEquals(22, cvu.length());
         assertTrue(cvu.chars().allMatch(Character::isDigit));
+    }
+
+    private Account otherAccount() {
+        Account account = new Account();
+        account.setUserId(5L);
+        account.setOwnerEmail("otro@example.com");
+        account.setCvu("9999999999999999999999");
+        account.setAlias("rio.mar.sol");
+        account.setBalance(BigDecimal.ZERO);
+        return withId(account, 9L);
+    }
+
+    private Transaction outgoing(Long id, String destinationCvu) {
+        Transaction transaction = transaction(id, "envio");
+        transaction.setType("SALIENTE");
+        transaction.setDestinationCvu(destinationCvu);
+        transaction.setDestinationAlias("destino.alias.uno");
+        transaction.setHolder("otro@example.com");
+        return transaction;
+    }
+
+    private void setTransactionId(Transaction transaction, Long id) {
+        try {
+            var field = Transaction.class.getDeclaredField("id");
+            field.setAccessible(true);
+            field.set(transaction, id);
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException(exception);
+        }
     }
 
     private Account account() {

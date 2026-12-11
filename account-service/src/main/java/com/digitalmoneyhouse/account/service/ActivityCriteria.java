@@ -85,7 +85,8 @@ public final class ActivityCriteria {
         String normalizedType = null;
         if (type != null) {
             normalizedType = type.toUpperCase();
-            if (!"INGRESO".equals(normalizedType) && !"EGRESO".equals(normalizedType)) {
+            if (!"INGRESO".equals(normalizedType) && !"EGRESO".equals(normalizedType)
+                    && !"SALIENTE".equals(normalizedType) && !"ENTRANTE".equals(normalizedType)) {
                 throw new ValidationException("El tipo debe ser INGRESO o EGRESO");
             }
         }
@@ -128,7 +129,17 @@ public final class ActivityCriteria {
     }
 
     private static boolean matchesType(Transaction transaction, String type) {
-        return type == null || type.equals(transaction.getType());
+        if (type == null) {
+            return true;
+        }
+        String actual = transaction.getType();
+        if ("EGRESO".equals(type)) {
+            return "EGRESO".equals(actual) || "SALIENTE".equals(actual);
+        }
+        if ("INGRESO".equals(type)) {
+            return "INGRESO".equals(actual) || "ENTRANTE".equals(actual);
+        }
+        return type.equals(actual);
     }
 
     private static boolean matchesAmount(

@@ -82,3 +82,19 @@ La evidencia está en [ejecucion-2026-12-01.log](ejecucion-2026-12-01.log).
 | EXP-04-04 | Monto negativo | 400 "El monto debe ser mayor a cero" | REG-19 |
 | EXP-04-05 | El usuario B lee la actividad de A | 403 | REG-11 |
 | EXP-04-06 | Detalle de una transferencia que no está en la cuenta | 404 "La transferencia no existe" | REG-20 |
+
+## Sesión EXP-05 — Transferencias del sprint 4
+
+- Fecha: 2026-12-11.
+- Objetivo: comprobar que el saldo sale de una cuenta y entra en otra solo cuando el destino existe y alcanza el dinero.
+- Organización: dos usuarios registrados por el gateway, un ingreso previo con `POST /accounts/{id}/transferences` (el alta del sprint 3, respuesta 201) y después la transferencia por alias.
+- Charter: 20 minutos sobre `GET /accounts/{id}/transferences` y `POST /accounts/{id}/transferences/{destino}`.
+
+| Id | Escenario | Resultado | ¿Pasa a regresión? |
+|---|---|---|---|
+| EXP-05-01 | Transferir 30 a un alias existente, con saldo de 80 | 200, tipo `SALIENTE`, el alias de destino coincide | SMK-15 |
+| EXP-05-02 | Pedir los últimos destinatarios | 200, un solo destino, el alias recién usado | SMK-16 |
+| EXP-05-03 | Alias que no existe | 400 y el saldo no se mueve | REG-23 |
+| EXP-05-04 | Monto mayor al saldo | 410 `Fondos insuficientes` | REG-24 |
+| EXP-05-05 | El ingreso desde tarjeta sigue en el POST sin destino | 201, tipo `INGRESO` | SMK-11 |
+| EXP-05-06 | Descargar el comprobante de esa transferencia | PDF, y el detalle, el monto, el alias y el texto `Alquiler` coinciden | SMK-17 |

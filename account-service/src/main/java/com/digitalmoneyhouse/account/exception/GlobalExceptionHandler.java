@@ -33,6 +33,16 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.CONFLICT, exception.getMessage());
     }
 
+    @ExceptionHandler(InsufficientFundsException.class)
+    public ResponseEntity<ErrorResponse> handleInsufficientFunds(InsufficientFundsException exception) {
+        return error(HttpStatus.GONE, exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidCardException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidCard(InvalidCardException exception) {
+        return error(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
     @ExceptionHandler(ValidationException.class)
     public ResponseEntity<ErrorResponse> handleValidation(ValidationException exception) {
         return error(HttpStatus.BAD_REQUEST, exception.getMessage());

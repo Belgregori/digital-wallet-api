@@ -4,6 +4,7 @@ import com.digitalmoneyhouse.account.dto.AccountDetailsResponse;
 import com.digitalmoneyhouse.account.dto.ActivityResponse;
 import com.digitalmoneyhouse.account.dto.TransactionResponse;
 import com.digitalmoneyhouse.account.exception.ForbiddenException;
+import com.digitalmoneyhouse.account.exception.InsufficientFundsException;
 import com.digitalmoneyhouse.account.exception.GlobalExceptionHandler;
 import com.digitalmoneyhouse.account.exception.ResourceNotFoundException;
 import com.digitalmoneyhouse.account.security.CurrentUser;
@@ -159,6 +160,19 @@ class AccountControllerTest {
         mockMvc.perform(get("/accounts/8"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
+    }
+
+    @Test
+    void transferReturns410WhenFundsAreInsufficient() throws Exception {
+        when(currentUser.email()).thenReturn("ana@example.com");
+        when(accountService.transfer(eq(8L), eq("ana@example.com"), eq("rio.mar.sol"), any()))
+                .thenThrow(new InsufficientFundsException("Fondos insuficientes"));
+
+        mockMvc.perform(post("/accounts/8/transferences/rio.mar.sol")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":200.00}"))
+                .andExpect(status().isGone())
+                .andExpect(jsonPath("$.message").value("Fondos insuficientes"));
     }
 
     @Test

@@ -7,6 +7,7 @@ import com.digitalmoneyhouse.account.entity.Card;
 import com.digitalmoneyhouse.account.exception.ConflictException;
 import com.digitalmoneyhouse.account.exception.ForbiddenException;
 import com.digitalmoneyhouse.account.exception.ResourceNotFoundException;
+import com.digitalmoneyhouse.account.exception.InvalidCardException;
 import com.digitalmoneyhouse.account.exception.ValidationException;
 import com.digitalmoneyhouse.account.repository.AccountRepository;
 import com.digitalmoneyhouse.account.repository.CardRepository;
@@ -124,7 +125,7 @@ public class CardService {
         String[] parts = expirationDate.split("/");
         YearMonth expiration = YearMonth.of(2000 + Integer.parseInt(parts[1]), Integer.parseInt(parts[0]));
         if (expiration.isBefore(YearMonth.now())) {
-            throw new ValidationException("La tarjeta está vencida");
+            throw new InvalidCardException("La tarjeta está vencida");
         }
     }
 }

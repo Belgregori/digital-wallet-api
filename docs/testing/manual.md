@@ -223,3 +223,30 @@ El token sale de SMK-02. Los id salen de la respuesta del registro: `id` del usu
 2. `GET /accounts/{accountId}/transactions?amountRange=1_2`.
 3. `GET /accounts/{accountId}/activity?from=2026-12-08&period=today`.
 4. Esperado: 400 en los tres.
+
+### SMK-15 Transferencia a un alias
+
+1. Con saldo en la cuenta origen, `POST /accounts/{accountId}/transferences/{alias}` con `amount`.
+2. El ingreso desde tarjeta sigue en `POST /accounts/{accountId}/transferences` y responde 201.
+3. Esperado: la transferencia responde 200, tipo `SALIENTE`, y el alias de destino coincide.
+
+### SMK-16 Últimos destinatarios
+
+1. `GET /accounts/{accountId}/transferences` con el token del dueño, después de una transferencia.
+2. Esperado: 200 y hasta cinco destinatarios distintos. El más reciente aparece primero.
+
+### REG-23 Destino inexistente
+
+1. `POST /accounts/{accountId}/transferences/no.existe.aca` con un monto válido.
+2. Esperado: 400. El saldo no cambia.
+
+### REG-24 Fondos insuficientes
+
+1. `POST /accounts/{accountId}/transferences/{alias}` con un monto mayor al saldo.
+2. Esperado: 410 y mensaje `Fondos insuficientes`. El saldo no cambia.
+
+### SMK-17 Comprobante PDF
+
+1. `GET /accounts/{accountId}/activity/transferences/{id}` y anotar id, monto, detalle, tipo y destino.
+2. `GET /accounts/{accountId}/activity/transferences/{id}/receipt`.
+3. Esperado: 200, `Content-Type: application/pdf`, el archivo empieza con `%PDF` y repite esos mismos datos.

@@ -6,8 +6,11 @@ import com.digitalmoneyhouse.auth.dto.LoginRequest;
 import com.digitalmoneyhouse.auth.dto.LoginResponse;
 import com.digitalmoneyhouse.auth.dto.ResetPasswordRequest;
 import com.digitalmoneyhouse.auth.dto.VerifyEmailRequest;
+import com.digitalmoneyhouse.auth.exception.ExpiredTokenException;
 import com.digitalmoneyhouse.auth.exception.UnauthorizedException;
 import com.digitalmoneyhouse.auth.exception.ValidationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.regex.Pattern;
@@ -15,6 +18,7 @@ import java.util.regex.Pattern;
 @Service
 public class AuthService {
 
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
     private static final String BEARER_PREFIX = "Bearer ";
     private static final Pattern EMAIL = Pattern.compile("^[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}$");
 
@@ -42,6 +46,7 @@ public class AuthService {
         }
 
         String verifiedEmail = userDirectory.authenticate(email, request.password());
+        log.info("Acceso de usuario {}", verifiedEmail);
         return new LoginResponse(jwtService.generateToken(verifiedEmail));
     }
 
@@ -72,7 +77,7 @@ public class AuthService {
         String token = extractToken(authorizationHeader);
         switch (jwtService.inspect(token)) {
             case VALID -> tokenBlacklist.invalidate(token);
-            case EXPIRED -> throw new UnauthorizedException("El token está vencido");
+            case EXPIRED -> throw new ExpiredTokenException("El token está vencido");
             case INVALID -> throw new UnauthorizedException("El token no es válido");
         }
     }

@@ -6,7 +6,10 @@ import com.digitalmoneyhouse.account.dto.DepositRequest;
 import com.digitalmoneyhouse.account.dto.AliasUpdateRequest;
 import com.digitalmoneyhouse.account.dto.CardRequest;
 import com.digitalmoneyhouse.account.dto.CardResponse;
+import com.digitalmoneyhouse.account.dto.RecipientResponse;
 import com.digitalmoneyhouse.account.dto.TransactionResponse;
+import com.digitalmoneyhouse.account.dto.TransferRequest;
+import com.digitalmoneyhouse.account.dto.TransferResponse;
 import com.digitalmoneyhouse.account.security.CurrentUser;
 import com.digitalmoneyhouse.account.service.AccountService;
 import com.digitalmoneyhouse.account.service.ActivityFilter;
@@ -14,7 +17,9 @@ import com.digitalmoneyhouse.account.service.CardService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -74,10 +79,37 @@ public class AccountController {
         return accountService.getTransference(id, transferenceId, currentUser.email());
     }
 
+    @Operation(summary = "Descarga el comprobante PDF con los mismos datos del detalle de la transacción.")
+    @GetMapping(value = "/{id}/activity/transferences/{transferenceId}/receipt", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> receipt(@PathVariable Long id, @PathVariable Long transferenceId) {
+        byte[] pdf = accountService.receipt(id, transferenceId, currentUser.email());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=comprobante-" + transferenceId + ".pdf")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
+    }
+
+    @Operation(summary = "Ingreso desde una tarjeta asociada a la cuenta. Responde 201.")
     @PostMapping("/{id}/transferences")
     public ResponseEntity<ActivityResponse> deposit(@PathVariable Long id, @Valid @RequestBody DepositRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(accountService.deposit(id, currentUser.email(), request));
+    }
+
+    @Operation(summary = "Últimos destinatarios distintos de las transferencias salientes, hasta cinco.")
+    @GetMapping("/{id}/transferences")
+    public List<RecipientResponse> recipients(@PathVariable Long id) {
+        return accountService.recentRecipients(id, currentUser.email());
+    }
+
+    @Operation(summary = "Transfiere saldo a un CBU, CVU o alias. 200, 400 si el destino no sirve, 410 si no hay fondos.")
+    @PostMapping("/{id}/transferences/{destination}")
+    public TransferResponse transfer(
+            @PathVariable Long id,
+            @Parameter(description = "CBU o CVU de 22 dígitos, o alias de tres palabras")
+            @PathVariable String destination,
+            @Valid @RequestBody TransferRequest request) {
+        return accountService.transfer(id, currentUser.email(), destination, request);
     }
 
     @Operation(summary = "Movimientos de la cuenta. Acepta los mismos filtros que /activity y el límite opcional.")

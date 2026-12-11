@@ -1,0 +1,115 @@
+{
+  "info": {
+    "name": "Digital Money House - Sprint 4",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8080"},
+    {"key": "token", "value": ""},
+    {"key": "accountId", "value": ""},
+    {"key": "destination", "value": ""},
+    {"key": "transferenceId", "value": ""}
+  ],
+  "item": [
+    {
+      "name": "Transferencia 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Authorization", "value": "Bearer {{token}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "url": "{{baseUrl}}/accounts/{{accountId}}/transferences/{{destination}}",
+        "body": {"mode": "raw", "raw": "{\n  \"amount\": 10.00,\n  \"description\": \"Pago\"\n}"}
+      },
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('200', function () { pm.response.to.have.status(200); });",
+        "pm.test('tipo saliente', function () { pm.expect(pm.response.json().type).to.eql('SALIENTE'); });",
+        "pm.collectionVariables.set('transferenceId', pm.response.json().id);"
+      ]}}]
+    },
+    {
+      "name": "Destino inexistente 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Authorization", "value": "Bearer {{token}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "url": "{{baseUrl}}/accounts/{{accountId}}/transferences/no.existe.aca",
+        "body": {"mode": "raw", "raw": "{\n  \"amount\": 10.00\n}"}
+      },
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('400', function () { pm.response.to.have.status(400); });"
+      ]}}]
+    },
+    {
+      "name": "Fondos insuficientes 410",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Authorization", "value": "Bearer {{token}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "url": "{{baseUrl}}/accounts/{{accountId}}/transferences/{{destination}}",
+        "body": {"mode": "raw", "raw": "{\n  \"amount\": 999999.99\n}"}
+      },
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('410', function () { pm.response.to.have.status(410); });",
+        "pm.test('mensaje', function () { pm.expect(pm.response.json().message).to.eql('Fondos insuficientes'); });"
+      ]}}]
+    },
+    {
+      "name": "Sin token 403",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "url": "{{baseUrl}}/accounts/{{accountId}}/transferences/{{destination}}",
+        "body": {"mode": "raw", "raw": "{\n  \"amount\": 1.00\n}"}
+      },
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('403', function () { pm.response.to.have.status(403); });"
+      ]}}]
+    },
+    {
+      "name": "Ultimos destinatarios 200",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+        "url": "{{baseUrl}}/accounts/{{accountId}}/transferences"
+      },
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('200', function () { pm.response.to.have.status(200); });",
+        "pm.test('arreglo', function () { pm.expect(pm.response.json()).to.be.an('array'); });",
+        "pm.test('hasta cinco', function () { pm.expect(pm.response.json().length).to.be.at.most(5); });"
+      ]}}]
+    },
+    {
+      "name": "Comprobante PDF",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+        "url": "{{baseUrl}}/accounts/{{accountId}}/activity/transferences/{{transferenceId}}/receipt"
+      },
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('200', function () { pm.response.to.have.status(200); });",
+        "pm.test('pdf', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf'); });"
+      ]}}]
+    },
+    {
+      "name": "Ingreso de tarjeta sigue en 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Authorization", "value": "Bearer {{token}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "url": "{{baseUrl}}/accounts/{{accountId}}/transferences",
+        "body": {"mode": "raw", "raw": "{\n  \"amount\": 10.00,\n  \"cardId\": 1\n}"}
+      },
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('201', function () { pm.response.to.have.status(201); });"
+      ]}}]
+    }
+  ]
+}
