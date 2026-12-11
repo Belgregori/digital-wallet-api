@@ -84,22 +84,12 @@ class SprintThreeSmokeTest {
                         }
                         """.formatted(cardNumber))
                 .when()
-                .post("/cards")
-                .then()
-                .statusCode(201)
-                .extract()
-                .path("id");
-
-        given()
-                .header("Authorization", "Bearer " + token)
-                .contentType(ContentType.JSON)
-                .body("""
-                        {"cardId": %d}
-                        """.formatted(cardId))
-                .when()
                 .post("/accounts/{id}/cards", accountId)
                 .then()
-                .statusCode(201);
+                .statusCode(201)
+                .body("accountId", equalTo(accountId))
+                .extract()
+                .path("id");
     }
 
     @Test

@@ -105,11 +105,10 @@ El token sale de SMK-02. Los id salen de la respuesta del registro: `id` del usu
 
 ### SMK-08 Tarjeta
 
-1. `POST /cards` con número de 16 dígitos, titular, vencimiento `MM/yy`, CVV y `type` `DEBIT` o `CREDIT`.
-2. `POST /accounts/{accountId}/cards` con `{ "cardId": <id> }`.
-3. `GET /cards/accounts/{accountId}/cards` y `GET /cards/accounts/{accountId}/cards/{cardId}`.
-4. `DELETE /cards/accounts/{accountId}/cards/{cardId}`.
-5. Esperado: 201 al crear y al asociar, 200 en el listado y el detalle, 200 al borrar con `Tarjeta eliminada`. La respuesta no incluye el CVV.
+1. `POST /accounts/{accountId}/cards` con número de 16 dígitos, titular, vencimiento `MM/yy`, CVV y `type` `DEBIT` o `CREDIT`.
+2. `GET /cards/accounts/{accountId}/cards` y `GET /cards/accounts/{accountId}/cards/{cardId}`.
+3. `DELETE /cards/accounts/{accountId}/cards/{cardId}`.
+4. Esperado: 201 al crear la tarjeta ya asociada a la cuenta, 200 en el listado y el detalle, 200 al borrar con `Tarjeta eliminada`. La respuesta no incluye el CVV. `POST /cards` ya no existe.
 
 ### REG-10 Sin token o token vencido
 
@@ -134,12 +133,12 @@ El token sale de SMK-02. Los id salen de la respuesta del registro: `id` del usu
 
 ### REG-14 Tarjeta en otra cuenta
 
-1. Asociar una tarjeta a la cuenta A.
-2. Con el dueño de la cuenta B, `POST /accounts/{cuentaB}/cards` con el mismo `cardId`.
+1. Crear una tarjeta en la cuenta A con `POST /accounts/{cuentaA}/cards`.
+2. Con el dueño de la cuenta B, repetir el mismo número en `POST /accounts/{cuentaB}/cards`.
 3. Esperado: 409.
 4. `GET /cards/accounts/{cuentaA}/cards/999999` responde 200 con `{}`.
 5. Borrar una tarjeta que no está en la cuenta responde 404.
-6. Mandar otra vez la misma tarjeta a la misma cuenta responde 409.
+6. Repetir el mismo número en la misma cuenta responde 409.
 7. Una tarjeta con vencimiento anterior al mes actual responde 400. El CVV se valida y no se guarda.
 
 ### REG-15 Error 500 en cuenta

@@ -8,6 +8,7 @@ import com.digitalmoneyhouse.account.entity.CardType;
 import com.digitalmoneyhouse.account.entity.Transaction;
 import com.digitalmoneyhouse.account.exception.ConflictException;
 import com.digitalmoneyhouse.account.exception.InsufficientFundsException;
+import com.digitalmoneyhouse.account.exception.InvalidCardException;
 import com.digitalmoneyhouse.account.exception.ForbiddenException;
 import com.digitalmoneyhouse.account.exception.ResourceNotFoundException;
 import com.digitalmoneyhouse.account.exception.ValidationException;
@@ -177,10 +178,11 @@ class AccountServiceTest {
     @Test
     void depositAddsTheAmountAndStoresAnIncome() {
         Account account = account();
-        when(accountRepository.findById(8L)).thenReturn(Optional.of(account));
+        when(accountRepository.findByIdForUpdate(8L)).thenReturn(Optional.of(account));
         Card card = new Card();
         card.setAccountId(8L);
         card.setType(CardType.DEBIT);
+        card.setExpirationDate("12/30");
         when(cardRepository.findById(5L)).thenReturn(Optional.of(card));
         when(transactionRepository.save(any(Transaction.class))).thenAnswer(invocation -> {
             Transaction saved = invocation.getArgument(0);
@@ -208,6 +210,8 @@ class AccountServiceTest {
         Account target = otherAccount();
         when(accountRepository.findById(8L)).thenReturn(Optional.of(origin));
         when(accountRepository.findByAlias("rio.mar.sol")).thenReturn(Optional.of(target));
+        when(accountRepository.findByIdForUpdate(8L)).thenReturn(Optional.of(origin));
+        when(accountRepository.findByIdForUpdate(9L)).thenReturn(Optional.of(target));
         when(accountRepository.save(any(Account.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(transactionRepository.save(any(Transaction.class))).thenAnswer(invocation -> {
             Transaction saved = invocation.getArgument(0);
@@ -242,6 +246,8 @@ class AccountServiceTest {
     void transferRejectsInsufficientFunds() {
         when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
         when(accountRepository.findByAlias("rio.mar.sol")).thenReturn(Optional.of(otherAccount()));
+        when(accountRepository.findByIdForUpdate(8L)).thenReturn(Optional.of(account()));
+        when(accountRepository.findByIdForUpdate(9L)).thenReturn(Optional.of(otherAccount()));
 
         assertThrows(InsufficientFundsException.class, () -> accountService.transfer(
                 8L, "ana@example.com", "rio.mar.sol", new TransferRequest(new BigDecimal("200.00"), null)));
@@ -264,12 +270,25 @@ class AccountServiceTest {
 
     @Test
     void depositRejectsACardFromAnotherAccount() {
-        when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
+        when(accountRepository.findByIdForUpdate(8L)).thenReturn(Optional.of(account()));
         Card card = new Card();
         card.setAccountId(99L);
+        card.setExpirationDate("12/30");
         when(cardRepository.findById(5L)).thenReturn(Optional.of(card));
 
         assertThrows(ValidationException.class,
+                () -> accountService.deposit(8L, "ana@example.com", new DepositRequest(new BigDecimal("10.00"), 5L, null)));
+    }
+
+    @Test
+    void depositRejectsAnExpiredCard() {
+        when(accountRepository.findByIdForUpdate(8L)).thenReturn(Optional.of(account()));
+        Card card = new Card();
+        card.setAccountId(8L);
+        card.setExpirationDate("01/20");
+        when(cardRepository.findById(5L)).thenReturn(Optional.of(card));
+
+        assertThrows(InvalidCardException.class,
                 () -> accountService.deposit(8L, "ana@example.com", new DepositRequest(new BigDecimal("10.00"), 5L, null)));
     }
 

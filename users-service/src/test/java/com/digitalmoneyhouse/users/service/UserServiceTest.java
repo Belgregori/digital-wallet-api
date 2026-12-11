@@ -104,6 +104,22 @@ class UserServiceTest {
         assertEquals("1234567890123456789012", profile.cvu());
         assertEquals("Ana Maria", updated.firstName());
         assertEquals("sol.luna.rio", updated.alias());
+        verify(accountProvisioning, org.mockito.Mockito.never()).updateOwnerEmail(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void updateEmailAlsoUpdatesTheAccountOwner() {
+        User user = savedUser();
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.save(org.mockito.ArgumentMatchers.any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(accountProvisioning.findByUserId(1L)).thenReturn(
+                new AccountResponse(2L, "1234567890123456789012", "sol.luna.rio", new BigDecimal("0.00")));
+
+        var updated = userService.update(1L, "ana@example.com",
+                new UserUpdateRequest(null, null, null, "ana.nueva@example.com", null, null));
+
+        assertEquals("ana.nueva@example.com", updated.email());
+        verify(accountProvisioning).updateOwnerEmail(1L, "ana.nueva@example.com");
     }
 
     @Test

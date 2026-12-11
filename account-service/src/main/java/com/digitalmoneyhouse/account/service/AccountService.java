@@ -136,12 +136,13 @@ public class AccountService {
 
     @Transactional
     public ActivityResponse deposit(Long accountId, String email, DepositRequest request) {
-        Account account = ownedAccount(accountId, email);
+        Account account = ownedAccountForUpdate(accountId, email);
         Card card = cardRepository.findById(request.cardId())
                 .orElseThrow(() -> new ResourceNotFoundException("La tarjeta no existe"));
         if (card.getAccountId() == null || !card.getAccountId().equals(account.getId())) {
             throw new InvalidCardException("La tarjeta no está asociada a esta cuenta");
         }
+        CardDates.rejectIfExpired(card.getExpirationDate());
         account.setBalance(account.getBalance().add(request.amount()));
         accountRepository.save(account);
         log.info("Ingreso cuenta={} monto={} tarjeta={}", account.getId(), request.amount(), card.getId());
@@ -165,6 +166,12 @@ public class AccountService {
         Account target = destinationAccount(destination);
         if (origin.getId().equals(target.getId())) {
             throw new ValidationException("No podés transferirte a tu misma cuenta");
+        }
+        Account[] locked = lockInIdOrder(origin.getId(), target.getId());
+        origin = locked[0].getId().equals(origin.getId()) ? locked[0] : locked[1];
+        target = locked[0].getId().equals(target.getId()) ? locked[0] : locked[1];
+        if (!origin.getOwnerEmail().equalsIgnoreCase(email)) {
+            throw new ForbiddenException("No tenés permiso para ver esta cuenta");
         }
         if (origin.getBalance().compareTo(request.amount()) < 0) {
             throw new InsufficientFundsException("Fondos insuficientes");
@@ -247,6 +254,17 @@ public class AccountService {
         return AccountDetailsResponse.from(accountRepository.save(account));
     }
 
+    @Transactional
+    public void updateOwnerEmail(Long userId, String email) {
+        if (userId == null || email == null || email.isBlank()) {
+            throw new ValidationException("El usuario y el email son obligatorios");
+        }
+        Account account = accountRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("La cuenta no existe"));
+        account.setOwnerEmail(email.trim().toLowerCase());
+        accountRepository.save(account);
+    }
+
     @Transactional(readOnly = true)
     public AccountDetailsResponse findByUserId(Long userId) {
         return accountRepository.findByUserId(userId)
@@ -255,12 +273,29 @@ public class AccountService {
     }
 
     private Account ownedAccount(Long id, String email) {
-        Account account = accountRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("La cuenta no existe"));
+        return requireOwner(accountRepository.findById(id), email);
+    }
+
+    private Account ownedAccountForUpdate(Long id, String email) {
+        return requireOwner(accountRepository.findByIdForUpdate(id), email);
+    }
+
+    private Account requireOwner(java.util.Optional<Account> found, String email) {
+        Account account = found.orElseThrow(() -> new ResourceNotFoundException("La cuenta no existe"));
         if (!account.getOwnerEmail().equalsIgnoreCase(email)) {
             throw new ForbiddenException("No tenés permiso para ver esta cuenta");
         }
         return account;
+    }
+
+    private Account[] lockInIdOrder(Long leftId, Long rightId) {
+        Long first = leftId < rightId ? leftId : rightId;
+        Long second = leftId < rightId ? rightId : leftId;
+        Account firstAccount = accountRepository.findByIdForUpdate(first)
+                .orElseThrow(() -> new ResourceNotFoundException("La cuenta no existe"));
+        Account secondAccount = accountRepository.findByIdForUpdate(second)
+                .orElseThrow(() -> new ResourceNotFoundException("La cuenta no existe"));
+        return new Account[] {firstAccount, secondAccount};
     }
 
     private String uniqueCvu() {

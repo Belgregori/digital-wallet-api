@@ -19,7 +19,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -39,28 +38,25 @@ class CardServiceTest {
     private CardService cardService;
 
     @Test
-    void createStoresACardWithoutAccountAndHidesCvvFromTheResponse() {
+    void associateStoresTheCardOnTheAccountAndHidesTheCvv() {
+        when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
         when(cardRepository.findByNumber("4111111111111111")).thenReturn(Optional.empty());
         when(cardRepository.save(any(Card.class))).thenAnswer(invocation -> withId(invocation.getArgument(0), 3L));
 
-        var response = cardService.create(cardRequest(null));
+        var response = cardService.associate(8L, "ana@example.com", cardRequest(null));
 
         assertEquals(3L, response.id());
-        assertNull(response.accountId());
+        assertEquals(8L, response.accountId());
         assertEquals("4111111111111111", response.number());
         assertEquals(CardType.DEBIT, response.type());
     }
 
     @Test
-    void associateRejectsACardLinkedToAnotherAccount() {
+    void associateRejectsANumberAlreadyRegistered() {
         when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
-        Card card = new Card();
-        card.setAccountId(99L);
-        card.setNumber("4111111111111111");
-        card.setExpirationDate("12/28");
-        when(cardRepository.findById(3L)).thenReturn(Optional.of(card));
+        when(cardRepository.findByNumber("4111111111111111")).thenReturn(Optional.of(new Card()));
 
-        assertThrows(ConflictException.class, () -> cardService.associate(8L, "ana@example.com", cardRequest(3L)));
+        assertThrows(ConflictException.class, () -> cardService.associate(8L, "ana@example.com", cardRequest(null)));
     }
 
     @Test
@@ -86,17 +82,6 @@ class CardServiceTest {
         when(cardRepository.findByIdAndAccountId(3L, 8L)).thenReturn(Optional.empty());
 
         assertTrue(cardService.find(8L, 3L, "ana@example.com").isEmpty());
-    }
-
-    @Test
-    void associateRejectsACardAlreadyOnTheSameAccount() {
-        when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
-        Card card = withId(new Card(), 3L);
-        card.setAccountId(8L);
-        card.setExpirationDate("12/28");
-        when(cardRepository.findById(3L)).thenReturn(Optional.of(card));
-
-        assertThrows(ConflictException.class, () -> cardService.associate(8L, "ana@example.com", cardRequest(3L)));
     }
 
     @Test

@@ -7,4 +7,6 @@ public interface AccountProvisioning {
     AccountResponse openAccount(Long userId, String email);
 
     AccountResponse findByUserId(Long userId);
+
+    void updateOwnerEmail(Long userId, String email);
 }

@@ -7,14 +7,12 @@ import com.digitalmoneyhouse.account.entity.Card;
 import com.digitalmoneyhouse.account.exception.ConflictException;
 import com.digitalmoneyhouse.account.exception.ForbiddenException;
 import com.digitalmoneyhouse.account.exception.ResourceNotFoundException;
-import com.digitalmoneyhouse.account.exception.InvalidCardException;
 import com.digitalmoneyhouse.account.exception.ValidationException;
 import com.digitalmoneyhouse.account.repository.AccountRepository;
 import com.digitalmoneyhouse.account.repository.CardRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,25 +28,13 @@ public class CardService {
     }
 
     @Transactional
-    public CardResponse create(CardRequest request) {
+    public CardResponse associate(Long accountId, String email, CardRequest request) {
+        Account account = ownedAccount(accountId, email);
         requireData(request);
         if (cardRepository.findByNumber(request.number()).isPresent()) {
             throw new ConflictException("La tarjeta ya está registrada");
         }
-        return CardResponse.from(cardRepository.save(newCard(request, null)));
-    }
-
-    @Transactional
-    public CardResponse associate(Long accountId, String email, CardRequest request) {
-        Account account = ownedAccount(accountId, email);
-        if (request.cardId() != null) {
-            Card card = cardRepository.findById(request.cardId())
-                    .orElseThrow(() -> new ResourceNotFoundException("La tarjeta no existe"));
-            return CardResponse.from(link(account, card));
-        }
-        requireData(request);
-        Card card = cardRepository.findByNumber(request.number()).orElseGet(() -> newCard(request, null));
-        return CardResponse.from(link(account, card));
+        return CardResponse.from(cardRepository.save(newCard(request, account.getId())));
     }
 
     @Transactional(readOnly = true)
@@ -77,18 +63,6 @@ public class CardService {
         cardRepository.delete(cardOnAccount(accountId, cardId));
     }
 
-    private Card link(Account account, Card card) {
-        rejectExpired(card.getExpirationDate());
-        if (account.getId().equals(card.getAccountId())) {
-            throw new ConflictException("La tarjeta ya está asociada a esta cuenta");
-        }
-        if (card.getAccountId() != null) {
-            throw new ConflictException("La tarjeta está asociada a otra cuenta");
-        }
-        card.setAccountId(account.getId());
-        return cardRepository.save(card);
-    }
-
     private Card cardOnAccount(Long accountId, Long cardId) {
         return cardRepository.findByIdAndAccountId(cardId, accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("La tarjeta no existe"));
@@ -108,7 +82,7 @@ public class CardService {
                 || request.expirationDate() == null || request.cvv() == null || request.type() == null) {
             throw new ValidationException("Faltan datos de la tarjeta");
         }
-        rejectExpired(request.expirationDate());
+        CardDates.rejectIfExpired(request.expirationDate());
     }
 
     private Card newCard(CardRequest request, Long accountId) {
@@ -121,11 +95,4 @@ public class CardService {
         return card;
     }
 
-    private void rejectExpired(String expirationDate) {
-        String[] parts = expirationDate.split("/");
-        YearMonth expiration = YearMonth.of(2000 + Integer.parseInt(parts[1]), Integer.parseInt(parts[0]));
-        if (expiration.isBefore(YearMonth.now())) {
-            throw new InvalidCardException("La tarjeta está vencida");
-        }
-    }
 }

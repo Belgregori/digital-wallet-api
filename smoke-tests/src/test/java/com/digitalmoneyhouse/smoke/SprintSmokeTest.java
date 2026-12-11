@@ -185,28 +185,28 @@ class SprintSmokeTest {
                         }
                         """.formatted(cardNumber))
                 .when()
-                .post("/cards")
+                .post("/accounts/{id}/cards", accountId)
                 .then()
                 .statusCode(201)
                 .body("cvv", equalTo(null))
+                .body("accountId", equalTo(accountId))
                 .extract()
                 .path("id");
     }
 
     @Test
     @Order(10)
-    void associateCardWithTheAccount() {
+    void looseCardCreationIsNotAvailable() {
         given()
                 .header("Authorization", "Bearer " + token)
                 .contentType(ContentType.JSON)
                 .body("""
-                        {"cardId": %d}
-                        """.formatted(cardId))
+                        {"number":"4000000000000002","holderName":"Ana Perez","expirationDate":"12/28","cvv":"123","type":"DEBIT"}
+                        """)
                 .when()
-                .post("/accounts/{id}/cards", accountId)
+                .post("/cards")
                 .then()
-                .statusCode(201)
-                .body("accountId", equalTo(accountId));
+                .statusCode(405);
     }
 
     @Test

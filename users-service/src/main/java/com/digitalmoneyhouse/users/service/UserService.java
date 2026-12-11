@@ -181,6 +181,9 @@ public class UserService {
             if (userRepository.existsByEmailIgnoreCaseAndIdNot(updatedEmail, user.getId())) {
                 throw new ValidationException("El email ya está registrado");
             }
+            if (!updatedEmail.equalsIgnoreCase(user.getEmail())) {
+                accountProvisioning.updateOwnerEmail(user.getId(), updatedEmail);
+            }
             user.setEmail(updatedEmail);
             changed = true;
         }

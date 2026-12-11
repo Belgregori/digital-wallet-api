@@ -2,6 +2,7 @@ package com.digitalmoneyhouse.users.client;
 
 import com.digitalmoneyhouse.users.dto.AccountResponse;
 import com.digitalmoneyhouse.users.dto.OpenAccountRequest;
+import com.digitalmoneyhouse.users.dto.OwnerEmailRequest;
 import com.digitalmoneyhouse.users.exception.ResourceNotFoundException;
 import feign.FeignException;
 import org.springframework.stereotype.Component;
@@ -18,6 +19,11 @@ public class FeignAccountProvisioning implements AccountProvisioning {
     @Override
     public AccountResponse openAccount(Long userId, String email) {
         return accountClient.open(new OpenAccountRequest(userId, email));
+    }
+
+    @Override
+    public void updateOwnerEmail(Long userId, String email) {
+        accountClient.updateOwnerEmail(new OwnerEmailRequest(userId, email));
     }
 
     @Override

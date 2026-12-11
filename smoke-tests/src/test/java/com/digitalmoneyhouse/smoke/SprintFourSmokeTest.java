@@ -58,19 +58,12 @@ class SprintFourSmokeTest {
                         {"number":"%s","holderName":"Ana Perez","expirationDate":"12/28","cvv":"123","type":"DEBIT"}
                         """.formatted(cardNumber))
                 .when()
-                .post("/cards")
-                .then()
-                .statusCode(201)
-                .extract()
-                .path("id");
-        given()
-                .header("Authorization", "Bearer " + tokenA)
-                .contentType(ContentType.JSON)
-                .body("{\"cardId\":" + cardId + "}")
-                .when()
                 .post("/accounts/{id}/cards", accountA)
                 .then()
-                .statusCode(201);
+                .statusCode(201)
+                .body("accountId", equalTo(accountA))
+                .extract()
+                .path("id");
         given()
                 .header("Authorization", "Bearer " + tokenA)
                 .contentType(ContentType.JSON)
