@@ -82,7 +82,7 @@ flowchart TB
 
 `users-service` guarda los datos personales. Al registrarse llama a `account-service`, que crea la cuenta con CVU, alias y saldo inicial en cero. El id que vuelve en el alta es el de esa cuenta.
 
-`account-service` es el dueño del saldo, de los movimientos, del alias y de las tarjetas. El perfil lee el CVU y el alias desde ahí.
+`account-service` es el dueño del saldo, de los movimientos, del alias y de las tarjetas. El perfil lee el CVU y el alias desde ahí. Si el usuario cambia su email, `users-service` actualiza el mismo email en la cuenta. El ingreso y la transferencia bloquean la fila de la cuenta antes de modificar el saldo. La tarjeta se crea ya asociada a la cuenta con `POST /accounts/{id}/cards`.
 
 ## JWT en el gateway
 
