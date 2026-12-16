@@ -16,11 +16,12 @@ import com.digitalmoneyhouse.account.exception.InsufficientFundsException;
 import com.digitalmoneyhouse.account.exception.InvalidCardException;
 import com.digitalmoneyhouse.account.exception.ResourceNotFoundException;
 import com.digitalmoneyhouse.account.exception.ValidationException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import com.digitalmoneyhouse.account.repository.AccountRepository;
 import com.digitalmoneyhouse.account.repository.CardRepository;
 import com.digitalmoneyhouse.account.repository.TransactionRepository;
+import jakarta.persistence.EntityManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,18 +47,21 @@ public class AccountService {
     private final CardRepository cardRepository;
     private final AccountIdentifierGenerator identifierGenerator;
     private final Clock clock;
+    private final EntityManager entityManager;
 
     public AccountService(
             AccountRepository accountRepository,
             TransactionRepository transactionRepository,
             CardRepository cardRepository,
             AccountIdentifierGenerator identifierGenerator,
-            Clock clock) {
+            Clock clock,
+            EntityManager entityManager) {
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
         this.cardRepository = cardRepository;
         this.identifierGenerator = identifierGenerator;
         this.clock = clock;
+        this.entityManager = entityManager;
     }
 
     @Transactional
@@ -166,8 +170,9 @@ public class AccountService {
         if (accountId.equals(targetId)) {
             throw new ValidationException("No podés transferirte a tu misma cuenta");
         }
-        // La primera lectura de cada cuenta es el SELECT FOR UPDATE.
-        // Si la entidad ya está en el contexto, JPA no refresca el saldo al bloquear.
+        // El id del destino no trae el saldo. Si esa consulta dejó la cuenta en memoria,
+        // se descarta: la primera entidad que se usa es la del SELECT FOR UPDATE.
+        entityManager.clear();
         Account[] locked = lockInIdOrder(accountId, targetId);
         Account origin = locked[0].getId().equals(accountId) ? locked[0] : locked[1];
         Account target = locked[0].getId().equals(targetId) ? locked[0] : locked[1];

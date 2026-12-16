@@ -15,6 +15,7 @@ import com.digitalmoneyhouse.account.exception.ValidationException;
 import com.digitalmoneyhouse.account.repository.AccountRepository;
 import com.digitalmoneyhouse.account.repository.CardRepository;
 import com.digitalmoneyhouse.account.repository.TransactionRepository;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -49,6 +50,9 @@ class AccountServiceTest {
     @Mock
     private AccountIdentifierGenerator identifierGenerator;
 
+    @Mock
+    private EntityManager entityManager;
+
     private AccountService accountService;
 
     @BeforeEach
@@ -58,7 +62,8 @@ class AccountServiceTest {
                 transactionRepository,
                 cardRepository,
                 identifierGenerator,
-                Clock.fixed(Instant.parse("2026-12-08T18:00:00Z"), ZoneId.of("America/Argentina/Buenos_Aires")));
+                Clock.fixed(Instant.parse("2026-12-08T18:00:00Z"), ZoneId.of("America/Argentina/Buenos_Aires")),
+                entityManager);
     }
 
     @Test
