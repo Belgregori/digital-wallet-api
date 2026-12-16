@@ -12,7 +12,7 @@
   ],
   "item": [
     {
-      "name": "Transferencia 200",
+      "name": "Transferencia 201",
       "request": {
         "method": "POST",
         "header": [
@@ -23,7 +23,7 @@
         "body": {"mode": "raw", "raw": "{\n  \"amount\": 10.00,\n  \"description\": \"Pago\"\n}"}
       },
       "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
-        "pm.test('200', function () { pm.response.to.have.status(200); });",
+        "pm.test('201', function () { pm.response.to.have.status(201); });",
         "pm.test('tipo saliente', function () { pm.expect(pm.response.json().type).to.eql('SALIENTE'); });",
         "pm.collectionVariables.set('transferenceId', pm.response.json().id);"
       ]}}]

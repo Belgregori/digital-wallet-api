@@ -227,7 +227,7 @@ El token sale de SMK-02. Los id salen de la respuesta del registro: `id` del usu
 
 1. Con saldo en la cuenta origen, `POST /accounts/{accountId}/transferences/{alias}` con `amount`.
 2. El ingreso desde tarjeta sigue en `POST /accounts/{accountId}/transferences` y responde 201.
-3. Esperado: la transferencia responde 200, tipo `SALIENTE`, y el alias de destino coincide.
+3. Esperado: la transferencia responde 201, tipo `SALIENTE`, y el alias de destino coincide.
 
 ### SMK-16 Últimos destinatarios
 

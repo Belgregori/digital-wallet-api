@@ -3,6 +3,7 @@ package com.digitalmoneyhouse.account.controller;
 import com.digitalmoneyhouse.account.dto.AccountDetailsResponse;
 import com.digitalmoneyhouse.account.dto.ActivityResponse;
 import com.digitalmoneyhouse.account.dto.TransactionResponse;
+import com.digitalmoneyhouse.account.dto.TransferResponse;
 import com.digitalmoneyhouse.account.exception.ForbiddenException;
 import com.digitalmoneyhouse.account.exception.InsufficientFundsException;
 import com.digitalmoneyhouse.account.exception.GlobalExceptionHandler;
@@ -160,6 +161,21 @@ class AccountControllerTest {
         mockMvc.perform(get("/accounts/8"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
+    }
+
+    @Test
+    void transferReturnsCreated() throws Exception {
+        when(currentUser.email()).thenReturn("ana@example.com");
+        when(accountService.transfer(eq(8L), eq("ana@example.com"), eq("rio.mar.sol"), any()))
+                .thenReturn(new TransferResponse(21L, 8L, new BigDecimal("30.00"), Instant.parse("2026-12-01T15:00:00Z"),
+                        "Alquiler", "SALIENTE", "1111111111111111111111", "sol.luna.rio",
+                        "9999999999999999999999", "rio.mar.sol", "otro@example.com"));
+
+        mockMvc.perform(post("/accounts/8/transferences/rio.mar.sol")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":30.00,\"description\":\"Alquiler\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.type").value("SALIENTE"));
     }
 
     @Test

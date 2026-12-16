@@ -102,14 +102,15 @@ public class AccountController {
         return accountService.recentRecipients(id, currentUser.email());
     }
 
-    @Operation(summary = "Transfiere saldo a un CBU, CVU o alias. 200, 400 si el destino no sirve, 410 si no hay fondos.")
+    @Operation(summary = "Transfiere saldo a un CBU, CVU o alias. Responde 201, 400 si el destino no sirve, 410 si no hay fondos.")
     @PostMapping("/{id}/transferences/{destination}")
-    public TransferResponse transfer(
+    public ResponseEntity<TransferResponse> transfer(
             @PathVariable Long id,
             @Parameter(description = "CBU o CVU de 22 dígitos, o alias de tres palabras")
             @PathVariable String destination,
             @Valid @RequestBody TransferRequest request) {
-        return accountService.transfer(id, currentUser.email(), destination, request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(accountService.transfer(id, currentUser.email(), destination, request));
     }
 
     @Operation(summary = "Movimientos de la cuenta. Acepta los mismos filtros que /activity y el límite opcional.")

@@ -77,7 +77,7 @@ class SprintFourSmokeTest {
 
     @Test
     @Order(2)
-    void transferToAnAliasReturns200() {
+    void transferToAnAliasReturns201() {
         transferId = given()
                 .header("Authorization", "Bearer " + tokenA)
                 .contentType(ContentType.JSON)
@@ -85,7 +85,7 @@ class SprintFourSmokeTest {
                 .when()
                 .post("/accounts/{id}/transferences/{destination}", accountA, aliasB)
                 .then()
-                .statusCode(200)
+                .statusCode(201)
                 .body("type", equalTo("SALIENTE"))
                 .body("destinationAlias", equalTo(aliasB))
                 .extract()

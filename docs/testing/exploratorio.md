@@ -92,7 +92,7 @@ La evidencia está en [ejecucion-2026-12-01.log](ejecucion-2026-12-01.log).
 
 | Id | Escenario | Resultado | ¿Pasa a regresión? |
 |---|---|---|---|
-| EXP-05-01 | Transferir 30 a un alias existente, con saldo de 80 | 200, tipo `SALIENTE`, el alias de destino coincide | SMK-15 |
+| EXP-05-01 | Transferir 30 a un alias existente, con saldo de 80 | 201, tipo `SALIENTE`, el alias de destino coincide | SMK-15 |
 | EXP-05-02 | Pedir los últimos destinatarios | 200, un solo destino, el alias recién usado | SMK-16 |
 | EXP-05-03 | Alias que no existe | 400 y el saldo no se mueve | REG-23 |
 | EXP-05-04 | Monto mayor al saldo | 410 `Fondos insuficientes` | REG-24 |

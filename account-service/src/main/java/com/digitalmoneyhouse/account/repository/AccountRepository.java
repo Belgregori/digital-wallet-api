@@ -30,5 +30,11 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 
     Optional<Account> findByAlias(String alias);
 
+    @Query("select account.id from Account account where account.cvu = :cvu")
+    Optional<Long> findIdByCvu(@Param("cvu") String cvu);
+
+    @Query("select account.id from Account account where account.alias = :alias")
+    Optional<Long> findIdByAlias(@Param("alias") String alias);
+
     List<Account> findByOwnerEmailIgnoreCase(String ownerEmail);
 }

@@ -178,7 +178,7 @@ Todas las rutas de abajo, salvo registro, login, verificación y reseteo, piden 
 { "amount": 100.00, "cardId": 5, "description": "Sueldo" }
 ```
 
-`POST /accounts/{id}/transferences/{destino}` transfiere saldo. El destino es un CBU o CVU de 22 dígitos, o un alias de tres palabras. Responde 200, tipo `SALIENTE`. Destino inexistente o mal formado: 400. Fondos insuficientes: 410 `{ "message": "Fondos insuficientes" }`. Un error no previsto: 500, sin secretos en el cuerpo.
+`POST /accounts/{id}/transferences/{destino}` transfiere saldo. El destino es un CBU o CVU de 22 dígitos, o un alias de tres palabras. Responde 201, tipo `SALIENTE`. Destino inexistente o mal formado: 400. Fondos insuficientes: 410 `{ "message": "Fondos insuficientes" }`. Un error no previsto: 500, sin secretos en el cuerpo.
 
 ```json
 { "amount": 30.00, "description": "Alquiler" }

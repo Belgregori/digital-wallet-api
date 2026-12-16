@@ -208,8 +208,7 @@ class AccountServiceTest {
     void transferDebitsOriginAndCreditsDestination() {
         Account origin = account();
         Account target = otherAccount();
-        when(accountRepository.findById(8L)).thenReturn(Optional.of(origin));
-        when(accountRepository.findByAlias("rio.mar.sol")).thenReturn(Optional.of(target));
+        when(accountRepository.findIdByAlias("rio.mar.sol")).thenReturn(Optional.of(9L));
         when(accountRepository.findByIdForUpdate(8L)).thenReturn(Optional.of(origin));
         when(accountRepository.findByIdForUpdate(9L)).thenReturn(Optional.of(target));
         when(accountRepository.save(any(Account.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -233,8 +232,7 @@ class AccountServiceTest {
 
     @Test
     void transferRejectsAnUnknownDestination() {
-        when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
-        when(accountRepository.findByCvu("1234567890123456789011")).thenReturn(Optional.empty());
+        when(accountRepository.findIdByCvu("1234567890123456789011")).thenReturn(Optional.empty());
 
         ValidationException exception = assertThrows(ValidationException.class, () -> accountService.transfer(
                 8L, "ana@example.com", "1234567890123456789011", new TransferRequest(new BigDecimal("10.00"), null)));
@@ -244,8 +242,7 @@ class AccountServiceTest {
 
     @Test
     void transferRejectsInsufficientFunds() {
-        when(accountRepository.findById(8L)).thenReturn(Optional.of(account()));
-        when(accountRepository.findByAlias("rio.mar.sol")).thenReturn(Optional.of(otherAccount()));
+        when(accountRepository.findIdByAlias("rio.mar.sol")).thenReturn(Optional.of(9L));
         when(accountRepository.findByIdForUpdate(8L)).thenReturn(Optional.of(account()));
         when(accountRepository.findByIdForUpdate(9L)).thenReturn(Optional.of(otherAccount()));
 

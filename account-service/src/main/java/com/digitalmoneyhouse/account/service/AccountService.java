@@ -162,14 +162,15 @@ public class AccountService {
 
     @Transactional
     public TransferResponse transfer(Long accountId, String email, String destination, TransferRequest request) {
-        Account origin = ownedAccount(accountId, email);
-        Account target = destinationAccount(destination);
-        if (origin.getId().equals(target.getId())) {
+        Long targetId = destinationId(destination);
+        if (accountId.equals(targetId)) {
             throw new ValidationException("No podés transferirte a tu misma cuenta");
         }
-        Account[] locked = lockInIdOrder(origin.getId(), target.getId());
-        origin = locked[0].getId().equals(origin.getId()) ? locked[0] : locked[1];
-        target = locked[0].getId().equals(target.getId()) ? locked[0] : locked[1];
+        // La primera lectura de cada cuenta es el SELECT FOR UPDATE.
+        // Si la entidad ya está en el contexto, JPA no refresca el saldo al bloquear.
+        Account[] locked = lockInIdOrder(accountId, targetId);
+        Account origin = locked[0].getId().equals(accountId) ? locked[0] : locked[1];
+        Account target = locked[0].getId().equals(targetId) ? locked[0] : locked[1];
         if (!origin.getOwnerEmail().equalsIgnoreCase(email)) {
             throw new ForbiddenException("No tenés permiso para ver esta cuenta");
         }
@@ -210,18 +211,18 @@ public class AccountService {
         return recipients;
     }
 
-    private Account destinationAccount(String destination) {
+    private Long destinationId(String destination) {
         if (destination == null || destination.isBlank()) {
             throw new ValidationException("El destino es obligatorio");
         }
         String value = destination.trim();
         if (CVU_OR_CBU.matcher(value).matches()) {
-            return accountRepository.findByCvu(value)
+            return accountRepository.findIdByCvu(value)
                     .orElseThrow(() -> new ValidationException("La cuenta destino no existe"));
         }
         String alias = value.toLowerCase();
         if (ALIAS.matcher(alias).matches()) {
-            return accountRepository.findByAlias(alias)
+            return accountRepository.findIdByAlias(alias)
                     .orElseThrow(() -> new ValidationException("La cuenta destino no existe"));
         }
         throw new ValidationException("El destino debe ser un CBU, un CVU o un alias");
@@ -288,14 +289,21 @@ public class AccountService {
         return account;
     }
 
-    private Account[] lockInIdOrder(Long leftId, Long rightId) {
-        Long first = leftId < rightId ? leftId : rightId;
-        Long second = leftId < rightId ? rightId : leftId;
+    private Account[] lockInIdOrder(Long originId, Long targetId) {
+        Long first = originId < targetId ? originId : targetId;
+        Long second = originId < targetId ? targetId : originId;
         Account firstAccount = accountRepository.findByIdForUpdate(first)
-                .orElseThrow(() -> new ResourceNotFoundException("La cuenta no existe"));
+                .orElseThrow(() -> missingLockedAccount(first, originId));
         Account secondAccount = accountRepository.findByIdForUpdate(second)
-                .orElseThrow(() -> new ResourceNotFoundException("La cuenta no existe"));
+                .orElseThrow(() -> missingLockedAccount(second, originId));
         return new Account[] {firstAccount, secondAccount};
+    }
+
+    private RuntimeException missingLockedAccount(Long missingId, Long originId) {
+        if (missingId.equals(originId)) {
+            return new ResourceNotFoundException("La cuenta no existe");
+        }
+        return new ValidationException("La cuenta destino no existe");
     }
 
     private String uniqueCvu() {
